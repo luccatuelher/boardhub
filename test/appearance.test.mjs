@@ -8,10 +8,12 @@ const {
   BH_BODY_FONTS,
   BH_MOTIFS,
   BH_UI_STYLES,
-  BH_VIBE_PRESETS,
+  BH_CUSTOM_MOTIF_SLOTS,
+  BH_CUSTOM_MOTIF_DEFAULT,
   BH_DASHBOARD_BLOCKS,
   BH_PAGE_LAYOUT_DEFAULT,
   BH_APPEARANCE_DEFAULT,
+  bhCustomThemeVars,
   bhSanitizeSvgIcon,
   bhPageLayoutNormalize,
   bhDashboardZones,
@@ -92,25 +94,59 @@ test('sanitizeSvgIcon strips scripts, event handlers, and javascript URIs', () =
   assert.equal(bhSanitizeSvgIcon('not an svg'), '');
 });
 
-test('vibe presets all normalize cleanly with valid themes, motifs, and styles', () => {
-  assert.ok(BH_VIBE_PRESETS.length >= 4);
-  assert.ok(BH_MOTIFS.some(m => m.id === 'estrelas'));
-  assert.ok(BH_UI_STYLES.some(u => u.id === 'celestial'));
-  for (const p of BH_VIBE_PRESETS) {
-    const n = bhAppearanceNormalize(p.patch);
-    assert.equal(n.motif, p.patch.motif);
-    assert.equal(n.uiStyle, p.patch.uiStyle);
-  }
+test('customThemes normalize, compute CSS variables, and resolve in manual and auto modes', () => {
+  const ct = {
+    id: 'ct_lilas',
+    name: 'Meia-noite Lilás',
+    scheme: 'dark',
+    bg: '#16141D',
+    surface: '#201D2A',
+    text: '#ECEAF4',
+    accent: '#B59CE0',
+    border: '#342F44',
+  };
+  const norm = bhAppearanceNormalize({
+    themeMode: 'ct_lilas',
+    darkTheme: 'ct_lilas',
+    customThemes: [ct, { id: 'bad', bg: 'nope' }],
+  });
+  assert.equal(norm.customThemes.length, 1);
+  assert.equal(norm.themeMode, 'ct_lilas');
+  const res = bhResolveTheme(norm, 12);
+  assert.equal(res.id, 'ct_lilas');
+  assert.equal(res.scheme, 'dark');
+  assert.ok(res.custom);
+  const vars = bhCustomThemeVars(res.custom);
+  assert.equal(vars['--bg'], '#16141D');
+  assert.equal(vars['--accent'], '#B59CE0');
+  assert.equal(vars['color-scheme'], 'dark');
+  const autoRes = bhResolveTheme({ ...norm, themeMode: 'automatico' }, 21);
+  assert.equal(autoRes.id, 'ct_lilas');
+});
+
+test('customMotif normalizes slots and lineStyle cleanly', () => {
+  const svgUrl = bhSanitizeSvgIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></svg>');
+  const norm = bhAppearanceNormalize({
+    motif: 'custom',
+    customMotif: { lineStyle: 'double', mono: false, slots: { titleHero: svgUrl, secPrimary: 'javascript:bad' } },
+  });
+  assert.equal(norm.motif, 'custom');
+  assert.equal(norm.customMotif.lineStyle, 'double');
+  assert.equal(norm.customMotif.mono, false);
+  assert.equal(norm.customMotif.slots.titleHero, svgUrl);
+  assert.equal(norm.customMotif.slots.secPrimary, '');
+  assert.equal(BH_CUSTOM_MOTIF_SLOTS.length, 5);
+  assert.equal(BH_CUSTOM_MOTIF_DEFAULT.lineStyle, 'hairline');
 });
 
 test('resolveTheme handles manual themes and automatico day/night boundaries', () => {
-  assert.deepEqual(bhResolveTheme({ themeMode: 'grafite' }, 12), { id: 'grafite', scheme: 'dark' });
-  assert.deepEqual(bhResolveTheme({ themeMode: 'botanica' }, 22), { id: 'botanica', scheme: 'light' });
+  assert.deepEqual(bhResolveTheme({ themeMode: 'grafite' }, 12), { id: 'grafite', scheme: 'dark', custom: null });
+  assert.deepEqual(bhResolveTheme({ themeMode: 'botanica' }, 22), { id: 'botanica', scheme: 'light', custom: null });
   const auto = { themeMode: 'automatico', lightTheme: 'atelier', darkTheme: 'abismo' };
-  assert.deepEqual(bhResolveTheme(auto, 7), { id: 'abismo', scheme: 'dark' });
-  assert.deepEqual(bhResolveTheme(auto, 8), { id: 'atelier', scheme: 'light' });
-  assert.deepEqual(bhResolveTheme(auto, 17), { id: 'atelier', scheme: 'light' });
-  assert.deepEqual(bhResolveTheme(auto, 18), { id: 'abismo', scheme: 'dark' });
+  assert.deepEqual(bhResolveTheme(auto, 7), { id: 'abismo', scheme: 'dark', custom: null });
+  assert.deepEqual(bhResolveTheme(auto, 8), { id: 'atelier', scheme: 'light', custom: null });
+  assert.deepEqual(bhResolveTheme(auto, 17), { id: 'atelier', scheme: 'light', custom: null });
+  assert.deepEqual(bhResolveTheme(auto, 18), { id: 'abismo', scheme: 'dark', custom: null });
   assert.equal(BH_THEMES.length, 8);
 });
 

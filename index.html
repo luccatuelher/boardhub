@@ -73,14 +73,20 @@ try{
   var _bhH=new Date().getHours();
   var _bhEff=_bhT==='automatico'?((_bhH<8||_bhH>=18)?(_bhApp.darkTheme||'notturno'):(_bhApp.lightTheme||'mattinata')):_bhT;
   var _bhRoot=document.documentElement;
-  if(_bhEff&&_bhEff!=='mattinata')_bhRoot.setAttribute('data-theme',_bhEff);
-  _bhRoot.setAttribute('data-theme-scheme',_bhDarkIds[_bhEff]?'dark':'light');
+  if(_bhApp.customThemeVars&&typeof _bhApp.customThemeVars==='object'){
+    Object.keys(_bhApp.customThemeVars).forEach(function(k){_bhRoot.style.setProperty(k,_bhApp.customThemeVars[k]);});
+    _bhRoot.setAttribute('data-theme-scheme',_bhApp.resolvedScheme==='dark'?'dark':'light');
+  }else{
+    if(_bhEff&&_bhEff!=='mattinata')_bhRoot.setAttribute('data-theme',_bhEff);
+    _bhRoot.setAttribute('data-theme-scheme',_bhDarkIds[_bhEff]?'dark':'light');
+  }
   if(_bhApp.displayFont)_bhRoot.style.setProperty('--font-display',_bhApp.displayFont);
   if(_bhApp.bodyFont)_bhRoot.style.setProperty('--font-body',_bhApp.bodyFont);
   if(_bhApp.accent)_bhRoot.style.setProperty('--accent',_bhApp.accent);
   if(_bhApp.iconStroke)_bhRoot.style.setProperty('--icon-stroke',String(_bhApp.iconStroke));
   var _bhMotif=_bhApp.motif||(_bhApp.showStave===false?'nenhum':'partitura');
   _bhRoot.setAttribute('data-motif',_bhMotif);
+  if(_bhMotif==='custom'&&_bhApp.customMotif&&_bhApp.customMotif.lineStyle)_bhRoot.setAttribute('data-motif-line',_bhApp.customMotif.lineStyle);
   if(_bhMotif==='nenhum')_bhRoot.setAttribute('data-no-stave','1');
   if(_bhApp.uiStyle&&_bhApp.uiStyle!=='editorial')_bhRoot.setAttribute('data-ui-style',_bhApp.uiStyle);
   if(_bhApp.fontScale==='sm')_bhRoot.style.fontSize='14.5px';
@@ -263,9 +269,10 @@ h1,h2,h3,.serif{font-family:var(--font-display);}
    serif marks (tempo/dynamics names) that share the .serif class. */
 .stave-title{position:relative;isolation:isolate;flex:1 1 auto;min-width:0;margin:0;}
 .stave-title::before{content:'';position:absolute;left:0;right:0;top:50%;height:25px;transform:translateY(-50%);z-index:-1;pointer-events:none;background:repeating-linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 6px);}
-:root[data-motif="estrelas"] .stave-title::before{height:1px;background:linear-gradient(to right,transparent,var(--stave) 10%,var(--stave) 86%,transparent);}
-:root[data-motif="cinema"] .stave-title::before{height:21px;background:linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 20px,var(--stave) 20px 21px);}
-:root[data-motif="botanico"] .stave-title::before{height:7px;background:linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 6px,var(--stave) 6px 7px);}
+:root[data-motif="estrelas"] .stave-title::before,:root[data-motif="custom"][data-motif-line="hairline"] .stave-title::before{height:1px;background:linear-gradient(to right,transparent,var(--stave) 10%,var(--stave) 86%,transparent);}
+:root[data-motif="cinema"] .stave-title::before,:root[data-motif="custom"][data-motif-line="frame"] .stave-title::before{height:21px;background:linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 20px,var(--stave) 20px 21px);}
+:root[data-motif="botanico"] .stave-title::before,:root[data-motif="custom"][data-motif-line="double"] .stave-title::before{height:7px;background:linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 6px,var(--stave) 6px 7px);}
+:root[data-motif="custom"][data-motif-line="none"] .stave-title::before{display:none!important;}
 /* UI Style variants */
 :root[data-ui-style="celestial"] .card{border-radius:18px;box-shadow:0 2px 18px rgba(var(--ink),.035);}
 :root[data-ui-style="celestial"] .btn,:root[data-ui-style="celestial"] .nav-item{border-radius:999px;}
@@ -1316,6 +1323,7 @@ const BH_MOTIFS=[
   {id:'estrelas', name:'Estrelas', desc:'Brilhos e constelações'},
   {id:'cinema',   name:'Cinema',   desc:'Quadros e keyframes'},
   {id:'botanico', name:'Botânico', desc:'Folhas e traço fino'},
+  {id:'custom',   name:'Meu Kit',  desc:'Seus ícones enviados'},
   {id:'nenhum',   name:'Limpo',    desc:'Sem ornamentos'},
 ];
 const BH_UI_STYLES=[
@@ -1324,13 +1332,63 @@ const BH_UI_STYLES=[
   {id:'studio',   name:'Estúdio',  desc:'Cantos retos e técnico'},
   {id:'brutal',   name:'Zine',     desc:'Bordas marcadas e contraste'},
 ];
-const BH_VIBE_PRESETS=[
-  {id:'constelacao',name:'Constelação',desc:'Escuro + Estrelas',patch:{themeMode:'abismo',darkTheme:'abismo',motif:'estrelas',uiStyle:'celestial',displayFont:'fraunces',bodyFont:'dmsans',accent:'#6BA3BE',iconStroke:1.25}},
-  {id:'estrelas-papel',name:'Estrelas no Papel',desc:'Claro + Estrelas',patch:{themeMode:'mattinata',lightTheme:'mattinata',motif:'estrelas',uiStyle:'celestial',displayFont:'playfair',bodyFont:'alegreya',accent:'#4A3728',iconStroke:1.25}},
-  {id:'partitura',name:'Partitura Clássica',desc:'Padrão original',patch:{themeMode:'mattinata',lightTheme:'mattinata',motif:'partitura',uiStyle:'editorial',displayFont:'cormorant',bodyFont:'alegreya',accent:'',iconStroke:1.25}},
-  {id:'storyboard',name:'Estúdio Pro',desc:'Grafite + Cinema',patch:{themeMode:'grafite',darkTheme:'grafite',motif:'cinema',uiStyle:'studio',displayFont:'space',bodyFont:'inter',accent:'#8AA4C8',iconStroke:1.65}},
-  {id:'zine',name:'Zine Botânico',desc:'Sálvia + Alto contraste',patch:{themeMode:'botanica',lightTheme:'botanica',motif:'botanico',uiStyle:'brutal',displayFont:'newsreader',bodyFont:'ibmplex',accent:'#2F5D4A',iconStroke:1.65}},
+const BH_CUSTOM_MOTIF_SLOTS=[
+  {key:'titleHero', label:'Título principal (Visão Geral)', kind:'title', hint:'66×25 px · topo do painel'},
+  {key:'titlePage', label:'Títulos das páginas',            kind:'title', hint:'56×25 px · Projetos, Galeria, Notas...'},
+  {key:'secPrimary',label:'Seções (Destaque / Principal)',  kind:'glyph', hint:'30×24 px · cards e blocos principais'},
+  {key:'secDefault',label:'Seções (Padrão)',                kind:'glyph', hint:'30×24 px · listas, tarefas, extras'},
+  {key:'secAlt',    label:'Seções (Alternativo)',           kind:'glyph', hint:'30×24 px · notas fixadas e detalhes'},
 ];
+const BH_CUSTOM_MOTIF_DEFAULT={lineStyle:'hairline',mono:true,slots:{titleHero:'',titlePage:'',secPrimary:'',secDefault:'',secAlt:''}};
+const bhHexToRgb=hex=>{
+  const m=typeof hex==='string'&&hex.trim().match(/^#([0-9a-fA-F]{6})$/);
+  if(!m)return null;
+  const n=parseInt(m[1],16);
+  return [(n>>16)&255,(n>>8)&255,n&255];
+};
+const bhMixHex=(hexA,hexB,t)=>{
+  const a=bhHexToRgb(hexA),b=bhHexToRgb(hexB);
+  if(!a||!b)return hexA||'#888888';
+  const ch=i=>Math.round(a[i]+(b[i]-a[i])*t).toString(16).padStart(2,'0');
+  return '#'+ch(0)+ch(1)+ch(2);
+};
+const BH_CUSTOM_THEME_VAR_KEYS=['--bg','--surface','--border','--border-2','--text','--muted','--muted-chip','--accent','--focus-ring','--field-border','--neutral-bg','--ink','--paper','--stave','--tempo-1','--tempo-2','--tempo-3','--tempo-4','--ok-bg','--ok-fg','--ok-line','--warn-bg','--warn-fg','--warn-line','--danger-bg','--danger-fg','--danger-line','--info-bg','--info-fg','--info-line','color-scheme'];
+const bhCustomThemeVars=ct=>{
+  if(!ct||typeof ct!=='object')return null;
+  const dark=ct.scheme==='dark';
+  const bg=ct.bg||(dark?'#161518':'#F4F1ED');
+  const surface=ct.surface||(dark?'#201E24':'#FDFCFA');
+  const text=ct.text||(dark?'#EDEAF0':'#1C1917');
+  const accent=ct.accent||(dark?'#C9A87C':'#4A3728');
+  const border=ct.border||bhMixHex(surface,text,dark?0.14:0.11);
+  const border2=bhMixHex(border,text,dark?0.18:0.16);
+  const muted=bhMixHex(text,bg,0.40);
+  const fieldBorder=bhMixHex(border,text,0.34);
+  const neutralBg=bhMixHex(bg,text,0.06);
+  const inkRgb=(bhHexToRgb(text)||[28,25,23]).join(',');
+  const paperRgb=(bhHexToRgb(surface)||[253,252,250]).join(',');
+  return {
+    '--bg':bg,'--surface':surface,'--border':border,'--border-2':border2,
+    '--text':text,'--muted':muted,'--muted-chip':muted,'--accent':accent,
+    '--focus-ring':`rgba(${inkRgb},.52)`,'--field-border':fieldBorder,'--neutral-bg':neutralBg,
+    '--ink':inkRgb,'--paper':paperRgb,'--stave':`rgba(${inkRgb},${dark?'.12':'.09'})`,
+    '--tempo-1':bhMixHex(muted,accent,0.35),'--tempo-2':bhMixHex(accent,'#C08F35',0.45),
+    '--tempo-3':bhMixHex(accent,'#B86B3A',0.35),'--tempo-4':accent,
+    ...(dark?{
+      '--ok-bg':'#1B2620','--ok-fg':'#9CBFAA','--ok-line':'#3A5647',
+      '--warn-bg':'#2A2417','--warn-fg':'#CFAE72','--warn-line':'#584A2C',
+      '--danger-bg':'#2B1D19','--danger-fg':'#CE9284','--danger-line':'#5A3830',
+      '--info-bg':'#1B2029','--info-fg':'#9AAAC4','--info-line':'#3A4557',
+      'color-scheme':'dark',
+    }:{
+      '--ok-bg':'#E6EDE6','--ok-fg':'#3F6152','--ok-line':'#B4C7BB',
+      '--warn-bg':'#F6EEDC','--warn-fg':'#866724','--warn-line':'#DCC48A',
+      '--danger-bg':'#F3E4E0','--danger-fg':'#8C3A2E','--danger-line':'#D9B3A9',
+      '--info-bg':'#E6E9F0','--info-fg':'#3A4E73','--info-line':'#B3BECF',
+      'color-scheme':'light',
+    }),
+  };
+};
 const BH_DASHBOARD_BLOCKS=[
   {id:'greeting',label:'Saudação e data',zone:'top',visible:true},
   {id:'rank',label:'Painel de Rank & Foco',zone:'top',visible:true},
@@ -1437,6 +1495,8 @@ const BH_APPEARANCE_DEFAULT={
   motif:'partitura',
   uiStyle:'editorial',
   showStave:true,
+  customThemes:[],
+  customMotif:BH_CUSTOM_MOTIF_DEFAULT,
   customIcons:[],
   navCustom:{},
   pageLayout:BH_PAGE_LAYOUT_DEFAULT,
@@ -1454,17 +1514,46 @@ const bhSanitizeSvgIcon=(svgText)=>{
 };
 const bhAppearanceNormalize=(raw)=>{
   const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
-  const lightTheme=BH_THEME_MAP[src.lightTheme]?.scheme==='light'?src.lightTheme:'mattinata';
-  const darkTheme=BH_THEME_MAP[src.darkTheme]?.scheme==='dark'?src.darkTheme:'notturno';
-  const themeMode=(src.themeMode==='automatico'||BH_THEME_MAP[src.themeMode])?src.themeMode:'mattinata';
+  const customThemes=[];
+  const seenThemes=new Set();
+  const hexOk=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v.trim())?v.trim():'';
+  if(Array.isArray(src.customThemes)){
+    for(const ct of src.customThemes){
+      if(!ct||typeof ct!=='object')continue;
+      const id=typeof ct.id==='string'&&/^ct_[a-zA-Z0-9_-]{1,28}$/.test(ct.id)?ct.id:'';
+      if(!id||seenThemes.has(id))continue;
+      const scheme=ct.scheme==='dark'?'dark':'light';
+      const bg=hexOk(ct.bg),surface=hexOk(ct.surface),text=hexOk(ct.text),accent=hexOk(ct.accent);
+      if(!bg||!surface||!text||!accent)continue;
+      seenThemes.add(id);
+      const border=hexOk(ct.border)||bhMixHex(surface,text,scheme==='dark'?0.14:0.11);
+      customThemes.push({
+        id,name:typeof ct.name==='string'&&ct.name.trim()?ct.name.trim().slice(0,22):'Minha paleta',
+        scheme,bg,surface,text,accent,border,swatches:[bg,surface,text,accent],
+      });
+      if(customThemes.length>=8)break;
+    }
+  }
+  const allThemeMap={...BH_THEME_MAP,...Object.fromEntries(customThemes.map(t=>[t.id,t]))};
+  const lightTheme=allThemeMap[src.lightTheme]?.scheme==='light'?src.lightTheme:'mattinata';
+  const darkTheme=allThemeMap[src.darkTheme]?.scheme==='dark'?src.darkTheme:'notturno';
+  const themeMode=(src.themeMode==='automatico'||allThemeMap[src.themeMode])?src.themeMode:'mattinata';
   const displayFont=BH_DISPLAY_FONTS.some(f=>f.id===src.displayFont)?src.displayFont:'cormorant';
   const bodyFont=BH_BODY_FONTS.some(f=>f.id===src.bodyFont)?src.bodyFont:'alegreya';
-  const accent=typeof src.accent==='string'&&/^#[0-9a-fA-F]{6}$/.test(src.accent.trim())?src.accent.trim():'';
+  const accent=hexOk(src.accent);
   const fontScale=src.fontScale==='sm'||src.fontScale==='lg'?src.fontScale:'md';
   const iconStroke=[1.25,1.65,2].includes(Number(src.iconStroke))?Number(src.iconStroke):1.25;
   const motif=BH_MOTIFS.some(m=>m.id===src.motif)?src.motif:(src.showStave===false?'nenhum':'partitura');
   const uiStyle=BH_UI_STYLES.some(u=>u.id===src.uiStyle)?src.uiStyle:'editorial';
   const showStave=motif!=='nenhum';
+  const cmRaw=src.customMotif&&typeof src.customMotif==='object'?src.customMotif:{};
+  const lineStyle=['none','hairline','stave','double','frame'].includes(cmRaw.lineStyle)?cmRaw.lineStyle:'hairline';
+  const cmSlots={};
+  for(const sl of BH_CUSTOM_MOTIF_SLOTS){
+    const u=cmRaw.slots?.[sl.key];
+    cmSlots[sl.key]=typeof u==='string'&&/^data:image\/(png|webp|jpeg|svg\+xml);/i.test(u)&&u.length<=28000?u:'';
+  }
+  const customMotif={lineStyle,mono:cmRaw.mono!==false,slots:cmSlots};
   const customIcons=[];
   const seenIcons=new Set();
   if(Array.isArray(src.customIcons)){
@@ -1489,13 +1578,15 @@ const bhAppearanceNormalize=(raw)=>{
     }
   }
   const pageLayout=bhPageLayoutNormalize(src.pageLayout);
-  return {themeMode,lightTheme,darkTheme,displayFont,bodyFont,accent,fontScale,iconStroke,motif,uiStyle,showStave,customIcons,navCustom,pageLayout};
+  return {themeMode,lightTheme,darkTheme,displayFont,bodyFont,accent,fontScale,iconStroke,motif,uiStyle,showStave,customThemes,customMotif,customIcons,navCustom,pageLayout};
 };
 const bhResolveTheme=(appearance,hour=new Date().getHours())=>{
   const a=bhAppearanceNormalize(appearance);
   const id=a.themeMode==='automatico'?(hour<8||hour>=18?a.darkTheme:a.lightTheme):a.themeMode;
+  const custom=(a.customThemes||[]).find(t=>t.id===id);
+  if(custom)return {id:custom.id,scheme:custom.scheme,custom};
   const meta=BH_THEME_MAP[id]||BH_THEMES[0];
-  return {id:meta.id,scheme:meta.scheme};
+  return {id:meta.id,scheme:meta.scheme,custom:null};
 };
 const bhGoogleFontsHref=(appearance)=>{
   const a=bhAppearanceNormalize(appearance);
@@ -1542,15 +1633,24 @@ const bhAppearanceApply=(appearance,save=true)=>{
   const a=bhAppearanceNormalize(appearance);
   _bhCustomIconsMap=new Map((a.customIcons||[]).map(c=>[c.id,c]));
   const resolved=bhResolveTheme(a);
+  const customVars=resolved.custom?bhCustomThemeVars(resolved.custom):null;
   const df=BH_DISPLAY_FONTS.find(f=>f.id===a.displayFont)||BH_DISPLAY_FONTS[0];
   const bf=BH_BODY_FONTS.find(f=>f.id===a.bodyFont)||BH_BODY_FONTS[0];
   const href=bhGoogleFontsHref(a);
   try{
     const root=document.documentElement;
-    if(resolved.id!=='mattinata')root.setAttribute('data-theme',resolved.id);
-    else root.removeAttribute('data-theme');
+    if(customVars){
+      root.removeAttribute('data-theme');
+      for(const [k,v] of Object.entries(customVars))root.style.setProperty(k,v);
+    }else{
+      for(const k of BH_CUSTOM_THEME_VAR_KEYS)root.style.removeProperty(k);
+      if(resolved.id!=='mattinata')root.setAttribute('data-theme',resolved.id);
+      else root.removeAttribute('data-theme');
+    }
     root.setAttribute('data-theme-scheme',resolved.scheme);
     root.setAttribute('data-motif',a.motif);
+    if(a.motif==='custom')root.setAttribute('data-motif-line',a.customMotif?.lineStyle||'hairline');
+    else root.removeAttribute('data-motif-line');
     if(a.motif==='nenhum')root.setAttribute('data-no-stave','1');
     else root.removeAttribute('data-no-stave');
     if(a.uiStyle&&a.uiStyle!=='editorial')root.setAttribute('data-ui-style',a.uiStyle);
@@ -1558,7 +1658,7 @@ const bhAppearanceApply=(appearance,save=true)=>{
     root.style.setProperty('--font-display',df.css);
     root.style.setProperty('--font-body',bf.css);
     if(a.accent)root.style.setProperty('--accent',a.accent);
-    else root.style.removeProperty('--accent');
+    else if(!customVars)root.style.removeProperty('--accent');
     root.style.setProperty('--icon-stroke',String(a.iconStroke));
     if(a.fontScale==='sm')root.style.fontSize='14.5px';
     else if(a.fontScale==='lg')root.style.fontSize='17px';
@@ -1575,6 +1675,8 @@ const bhAppearanceApply=(appearance,save=true)=>{
         displayFontId:a.displayFont,
         bodyFontId:a.bodyFont,
         googleFontsHref:href,
+        customThemeVars:customVars,
+        resolvedScheme:resolved.scheme,
       }));
     }catch(e){bhLog('appearanceSave',e);}
   }
@@ -3406,10 +3508,36 @@ const MOTIF_TITLE_FIGS={
     beam:'<path d="M22 16 Q36 12 50 8" stroke="currentColor" stroke-width="1.1" fill="none"/><ellipse cx="32" cy="10" rx="3.8" ry="1.7" transform="rotate(-35 32 10)" fill="currentColor"/><ellipse cx="42" cy="14" rx="3.5" ry="1.6" transform="rotate(20 42 14)" fill="currentColor"/>',
   },
 };
+const _bhRenderCustomDeco=(src,mono,width,height,style)=>{
+  if(mono!==false){
+    const maskUrl=`url("${src.replace(/"/g,'%22')}")`;
+    return React.createElement('span',{
+      className:'stave-deco','aria-hidden':'true',
+      style:{
+        display:'inline-block',width,height,flexShrink:0,
+        backgroundColor:'currentColor',
+        WebkitMaskImage:maskUrl,maskImage:maskUrl,
+        WebkitMaskSize:'contain',maskSize:'contain',
+        WebkitMaskRepeat:'no-repeat',maskRepeat:'no-repeat',
+        WebkitMaskPosition:'center',maskPosition:'center',
+        ...style,
+      },
+    });
+  }
+  return React.createElement('img',{className:'stave-deco',src,alt:'','aria-hidden':'true',style:{display:'inline-block',width,height,objectFit:'contain',flexShrink:0,...style}});
+};
 const StaveGlyph=({name,size=16,style={},motifOverride})=>{
   const app=React.useContext(AppearanceCtx);
   const motif=motifOverride||app?.motif||'partitura';
   if(motif==='nenhum')return null;
+  if(motif==='custom'){
+    const cm=app?.customMotif||BH_CUSTOM_MOTIF_DEFAULT;
+    const slots=cm.slots||{};
+    const key=(name==='clef'||name==='half')?'secPrimary':(name==='eighth'||name==='slur')?'secAlt':'secDefault';
+    const src=slots[key]||slots.secPrimary||slots.secDefault||slots.secAlt||slots.titlePage||slots.titleHero;
+    if(src)return _bhRenderCustomDeco(src,cm.mono,size*1.25,size,{verticalAlign:'middle',marginRight:6,...style});
+    return React.createElement('svg',{className:'stave-deco',width:size*1.25,height:size,viewBox:'0 0 30 24',fill:'none','aria-hidden':'true',style:{display:'inline-block',verticalAlign:'middle',flexShrink:0,marginRight:6,...style},dangerouslySetInnerHTML:{__html:MOTIF_GLYPHS.estrelas.quarter}});
+  }
   const html=motif==='partitura'
     ?(STAVE_LINES+(STAVE_NOTES[name]||STAVE_NOTES.quarter))
     :((MOTIF_GLYPHS[motif]&&MOTIF_GLYPHS[motif][name])||MOTIF_GLYPHS[motif]?.quarter||STAVE_LINES+STAVE_NOTES.quarter);
@@ -3455,6 +3583,13 @@ const StaveTitleNotes=({fig='q12',w=56,style={}})=>{
   const app=React.useContext(AppearanceCtx);
   const motif=app?.motif||'partitura';
   if(motif==='nenhum')return null;
+  if(motif==='custom'){
+    const cm=app?.customMotif||BH_CUSTOM_MOTIF_DEFAULT;
+    const slots=cm.slots||{};
+    const src=(fig==='big'?slots.titleHero:slots.titlePage)||slots.titlePage||slots.titleHero||slots.secPrimary||slots.secDefault;
+    if(src)return _bhRenderCustomDeco(src,cm.mono,w,25,{position:'absolute',right:10,top:'50%',transform:'translateY(-50%)',opacity:.75,pointerEvents:'none',...style});
+    return null;
+  }
   const html=motif==='partitura'
     ?(STAVE_TITLE_FIGS[fig]||STAVE_TITLE_FIGS.q12)
     :((MOTIF_TITLE_FIGS[motif]&&MOTIF_TITLE_FIGS[motif][fig])||MOTIF_TITLE_FIGS[motif]?.q12||STAVE_TITLE_FIGS.q12);
@@ -19734,11 +19869,230 @@ const IconPickerModal=({title,current,defaultIcon,customIcons,onAddCustomIcon,on
   );
 };
 
+const CustomPaletteModal=({initial,onSave,onDelete,onClose})=>{
+  const isEdit=!!initial?.id;
+  const [name,setName]=useState(initial?.name||'Minha Paleta');
+  const [scheme,setScheme]=useState(initial?.scheme||'dark');
+  const [bg,setBg]=useState(initial?.bg||(scheme==='dark'?'#15141A':'#F5F2EE'));
+  const [surface,setSurface]=useState(initial?.surface||(scheme==='dark'?'#1F1D26':'#FFFFFF'));
+  const [text,setText]=useState(initial?.text||(scheme==='dark'?'#EDEAF2':'#1C1917'));
+  const [accent,setAccent]=useState(initial?.accent||(scheme==='dark'?'#C9A87C':'#4A3728'));
+  const [border,setBorder]=useState(initial?.border||(scheme==='dark'?'#322F3D':'#E5DFD7'));
+  const {boxRef,trapTab}=useModalLayer(onClose);
+  const switchScheme=next=>{
+    setScheme(next);
+    if(!isEdit){
+      if(next==='dark'){setBg('#15141A');setSurface('#1F1D26');setText('#EDEAF2');setAccent('#C9A87C');setBorder('#322F3D');}
+      else{setBg('#F5F2EE');setSurface('#FFFFFF');setText('#1C1917');setAccent('#4A3728');setBorder('#E5DFD7');}
+    }
+  };
+  const submit=()=>{
+    const id=initial?.id||('ct_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+    onSave({id,name:name.trim()||'Minha Paleta',scheme,bg,surface,text,accent,border});
+    onClose();
+  };
+  const mutedPrev=bhMixHex(text,bg,0.42);
+  return ReactDOM.createPortal(
+    <div className="overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{maxWidth:480}} ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Criar paleta personalizada" onKeyDown={trapTab}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+          <h2 className="serif" style={{fontSize:'1.45rem',fontWeight:400,margin:0}}>{isEdit?'Editar paleta':'Nova paleta personalizada'}</h2>
+          <button className="btn btn-ghost" onClick={onClose} style={{padding:6}} aria-label="Fechar"><Icon name="x" size={16}/></button>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr auto',gap:10,marginBottom:12,alignItems:'end'}}>
+          <label style={{display:'flex',flexDirection:'column',gap:4}}>
+            <span style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'var(--muted)'}}>Nome da paleta</span>
+            <input className="input-box" style={{padding:'6px 10px',fontSize:'.84rem'}} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex: Meia-noite Lilás"/>
+          </label>
+          <div>
+            <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Base</div>
+            <div style={{display:'flex',gap:3,padding:2,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+              {[['light','Claro'],['dark','Escuro']].map(([k,l])=>(
+                <button key={k} type="button" onClick={()=>switchScheme(k)}
+                  style={{padding:'5px 10px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.74rem',fontWeight:scheme===k?600:400,background:scheme===k?'var(--text)':'transparent',color:scheme===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:12}}>
+          {[
+            ['Fundo',bg,setBg],
+            ['Superfície (cards)',surface,setSurface],
+            ['Texto principal',text,setText],
+            ['Cor de destaque',accent,setAccent],
+            ['Bordas',border,setBorder],
+          ].map(([label,val,setter])=>(
+            <label key={label} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 9px',borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+              <input type="color" value={val} onChange={e=>setter(e.target.value)} style={{width:26,height:26,border:'none',padding:0,background:'none',cursor:'pointer',flexShrink:0}}/>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:'.72rem',fontWeight:600}}>{label}</div>
+                <input value={val} onChange={e=>{const v=e.target.value;if(/^#[0-9a-fA-F]{0,6}$/.test(v))setter(v);}}
+                  style={{width:'100%',border:'none',background:'transparent',color:'var(--muted)',fontSize:'.68rem',outline:'none',fontFamily:'monospace'}}/>
+              </div>
+            </label>
+          ))}
+        </div>
+        {/* Live mini preview */}
+        <div style={{padding:'12px 14px',borderRadius:10,background:bg,border:'1px solid '+border,color:text,marginBottom:14}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+            <span className="serif" style={{fontSize:'1.2rem',fontWeight:500}}>{name||'Minha Paleta'}</span>
+            <span style={{fontSize:'.66rem',fontWeight:700,padding:'2px 8px',borderRadius:999,background:accent,color:scheme==='dark'?'#111':'#fff'}}>Destaque</span>
+          </div>
+          <div style={{padding:'8px 10px',borderRadius:8,background:surface,border:'1px solid '+border,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
+            <div>
+              <div style={{fontSize:'.78rem',fontWeight:600}}>Card de exemplo</div>
+              <div style={{fontSize:'.68rem',color:mutedPrev}}>Texto secundário e contraste automático</div>
+            </div>
+            <span style={{padding:'4px 10px',borderRadius:6,background:text,color:bg,fontSize:'.7rem',fontWeight:600}}>Botão</span>
+          </div>
+        </div>
+        <div style={{display:'flex',justifyContent:'space-between',gap:8}}>
+          {isEdit&&onDelete
+            ?<button type="button" className="btn btn-danger" style={{fontSize:'.78rem'}} onClick={()=>{onDelete(initial.id);onClose();}}><Icon name="trash-2" size={13}/> Excluir</button>
+            :<span/>}
+          <div style={{display:'flex',gap:8}}>
+            <button type="button" className="btn btn-outline" onClick={onClose}>Cancelar</button>
+            <button type="button" className="btn btn-dark" onClick={submit}><Icon name="check" size={14}/> Salvar e aplicar</button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+const CustomMotifModal=({customMotif,onChange,onClose})=>{
+  const cm=customMotif||BH_CUSTOM_MOTIF_DEFAULT;
+  const [err,setErr]=useState('');
+  const importKitRef=useRef(null);
+  const {boxRef,trapTab}=useModalLayer(onClose);
+  const uploadSlot=async(slotKey,file)=>{
+    if(!file)return;
+    setErr('');
+    try{
+      const src=await bhProcessUploadedIcon(file);
+      onChange({...cm,slots:{...(cm.slots||{}),[slotKey]:src}});
+    }catch(e){setErr(e?.message||'Erro ao enviar ícone.');}
+  };
+  const clearSlot=slotKey=>onChange({...cm,slots:{...(cm.slots||{}),[slotKey]:''}});
+  const downloadSvgGuide=()=>{
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220" fill="none">
+  <rect width="420" height="220" fill="#FAF8F5"/>
+  <text x="20" y="28" font-family="sans-serif" font-size="13" font-weight="bold" fill="#1C1917">BoardHub — Guia de Proporções (Kit de Iconografia)</text>
+  <text x="20" y="45" font-family="sans-serif" font-size="10" fill="#736C67">Desenhe em preto sobre fundo transparente e exporte cada slot como SVG ou PNG.</text>
+  <rect x="20" y="65" width="132" height="50" stroke="#999" stroke-dasharray="3 3" fill="#FFF"/>
+  <text x="20" y="130" font-family="sans-serif" font-size="10" fill="#1C1917">1. Título Principal (66×25)</text>
+  <rect x="175" y="65" width="112" height="50" stroke="#999" stroke-dasharray="3 3" fill="#FFF"/>
+  <text x="175" y="130" font-family="sans-serif" font-size="10" fill="#1C1917">2. Títulos Páginas (56×25)</text>
+  <rect x="20" y="150" width="60" height="48" stroke="#999" stroke-dasharray="3 3" fill="#FFF"/>
+  <text x="20" y="210" font-family="sans-serif" font-size="10" fill="#1C1917">3. Destaque</text>
+  <rect x="115" y="150" width="60" height="48" stroke="#999" stroke-dasharray="3 3" fill="#FFF"/>
+  <text x="115" y="210" font-family="sans-serif" font-size="10" fill="#1C1917">4. Padrão</text>
+  <rect x="210" y="150" width="60" height="48" stroke="#999" stroke-dasharray="3 3" fill="#FFF"/>
+  <text x="210" y="210" font-family="sans-serif" font-size="10" fill="#1C1917">5. Alternativo</text>
+</svg>`;
+    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+    const a=document.createElement('a');a.href=url;a.download='boardhub-guia-iconografia.svg';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+  };
+  const exportKitJson=()=>{
+    const data=JSON.stringify({boardhubIconKit:1,lineStyle:cm.lineStyle,mono:cm.mono,slots:cm.slots},null,2);
+    const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='boardhub-kit-icones.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+  };
+  const importKitJson=async e=>{
+    const file=e.target.files?.[0];e.target.value='';
+    if(!file)return;
+    setErr('');
+    try{
+      const parsed=JSON.parse(await file.text());
+      if(!parsed||typeof parsed.slots!=='object')throw new Error('Arquivo JSON de kit inválido.');
+      onChange({...cm,lineStyle:parsed.lineStyle||cm.lineStyle,mono:parsed.mono!==false,slots:{...(cm.slots||{}),...parsed.slots}});
+    }catch(ex){setErr(ex?.message||'Não foi possível importar o kit.');}
+  };
+  return ReactDOM.createPortal(
+    <div className="overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{maxWidth:560}} ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Meu Kit de Iconografia" onKeyDown={trapTab}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+          <div>
+            <h2 className="serif" style={{fontSize:'1.45rem',fontWeight:400,margin:0}}>Meu Kit de Iconografia</h2>
+            <div style={{fontSize:'.72rem',color:'var(--muted)'}}>Substitua na mão cada ornamento do app com seus próprios SVG ou PNG.</div>
+          </div>
+          <button className="btn btn-ghost" onClick={onClose} style={{padding:6}} aria-label="Fechar"><Icon name="x" size={16}/></button>
+        </div>
+
+        <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:12,alignItems:'center'}}>
+          <button type="button" className="btn btn-outline" style={{padding:'5px 10px',fontSize:'.72rem'}} onClick={downloadSvgGuide}>
+            <Icon name="download" size={12}/> Baixar guia SVG
+          </button>
+          <button type="button" className="btn btn-outline" style={{padding:'5px 10px',fontSize:'.72rem'}} onClick={exportKitJson}>
+            <Icon name="download" size={12}/> Exportar kit (.json)
+          </button>
+          <button type="button" className="btn btn-outline" style={{padding:'5px 10px',fontSize:'.72rem'}} onClick={()=>importKitRef.current?.click()}>
+            <Icon name="upload" size={12}/> Importar kit (.json)
+          </button>
+          <input ref={importKitRef} type="file" accept=".json" style={{display:'none'}} onChange={importKitJson}/>
+          <label style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:'.72rem',color:'var(--muted)',marginLeft:'auto',cursor:'pointer'}}>
+            <input type="checkbox" checked={cm.mono!==false} onChange={e=>onChange({...cm,mono:e.target.checked})}/>
+            <span>Adaptar à cor do tema</span>
+          </label>
+        </div>
+
+        <div style={{marginBottom:12}}>
+          <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Linha atrás dos títulos</div>
+          <div style={{display:'flex',gap:3,padding:2,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+            {[['none','Nenhuma'],['hairline','Linha fina'],['stave','Pauta 5x'],['double','Dupla'],['frame','Moldura']].map(([k,l])=>(
+              <button key={k} type="button" onClick={()=>onChange({...cm,lineStyle:k})}
+                style={{flex:1,padding:'4px 6px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.7rem',fontWeight:cm.lineStyle===k?600:400,background:cm.lineStyle===k?'var(--text)':'transparent',color:cm.lineStyle===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+            ))}
+          </div>
+        </div>
+
+        {err&&<div style={{fontSize:'.74rem',color:'var(--danger-fg)',marginBottom:8}}>{err}</div>}
+
+        <div style={{display:'flex',flexDirection:'column',gap:7,marginBottom:14}}>
+          {BH_CUSTOM_MOTIF_SLOTS.map(slot=>{
+            const src=cm.slots?.[slot.key]||'';
+            return(
+              <div key={slot.key} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 10px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                <div style={{width:56,height:32,borderRadius:7,background:'var(--surface)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,color:'var(--text)'}}>
+                  {src?_bhRenderCustomDeco(src,cm.mono,slot.kind==='title'?46:24,22,{}):<span style={{fontSize:'.62rem',color:'var(--muted)'}}>Vazio</span>}
+                </div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:'.78rem',fontWeight:600}}>{slot.label}</div>
+                  <div style={{fontSize:'.65rem',color:'var(--muted)'}}>{slot.hint}</div>
+                </div>
+                <label className="btn btn-outline" style={{padding:'5px 10px',fontSize:'.72rem',cursor:'pointer'}}>
+                  <Icon name="upload" size={12}/> {src?'Trocar':'Enviar'}
+                  <input type="file" accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg" style={{display:'none'}} onChange={e=>{uploadSlot(slot.key,e.target.files?.[0]);e.target.value='';}}/>
+                </label>
+                {src&&(
+                  <button type="button" className="btn btn-ghost" style={{padding:5}} title="Remover" aria-label={'Remover '+slot.label} onClick={()=>clearSlot(slot.key)}>
+                    <Icon name="x" size={13}/>
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{display:'flex',justifyContent:'flex-end'}}>
+          <button type="button" className="btn btn-dark" onClick={onClose}><Icon name="check" size={14}/> Concluir</button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
 const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,syncStatus,syncDetail,syncNotice,onDismissNotice,onManualPush,onMigrateEntities,autoMigrate,onDiscardLocal,isMobile,onResetIdentity,ranksEnabled=true,onSetRanksEnabled,onRedistributeHours,onRepairHours,appearance,onUpdateAppearance,identity,onUpdateIdentity})=>{
   const pageTitle=useNavTitle('sync','Configurações');
   const [activeTab,setActiveTab]=useState('appearance'); // 'appearance' | 'editor' | 'sync' | 'prefs'
   const [editorPage,setEditorPage]=useState('dashboard'); // 'dashboard' | 'projects' | 'mentors' | 'studies' | 'sidebar'
   const [iconPickerFor,setIconPickerFor]=useState(null); // nav item id or null
+  const [paletteModal,setPaletteModal]=useState(null); // null | {} (new) | customTheme (edit)
+  const [motifModalOpen,setMotifModalOpen]=useState(false);
   const appCfg=appearance||BH_APPEARANCE_DEFAULT;
   const pageLayout=appCfg.pageLayout||BH_PAGE_LAYOUT_DEFAULT;
   const updatePageLayout=updater=>{
@@ -19804,10 +20158,31 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
       return {...prev,customIcons:(prev.customIcons||[]).filter(c=>c.id!==id),navCustom:nextNav};
     });
   };
+  const saveCustomTheme=ct=>{
+    if(!onUpdateAppearance)return;
+    onUpdateAppearance(prev=>{
+      const list=(prev.customThemes||[]).filter(x=>x.id!==ct.id);
+      const nextList=[...list,ct].slice(0,8);
+      return {...prev,customThemes:nextList,themeMode:ct.id,...(ct.scheme==='dark'?{darkTheme:ct.id}:{lightTheme:ct.id})};
+    });
+  };
+  const deleteCustomTheme=id=>{
+    if(!onUpdateAppearance)return;
+    onUpdateAppearance(prev=>{
+      const nextList=(prev.customThemes||[]).filter(x=>x.id!==id);
+      return {
+        ...prev,
+        customThemes:nextList,
+        themeMode:prev.themeMode===id?'mattinata':prev.themeMode,
+        lightTheme:prev.lightTheme===id?'mattinata':prev.lightTheme,
+        darkTheme:prev.darkTheme===id?'notturno':prev.darkTheme,
+      };
+    });
+  };
   const resetAppearance=async()=>{
     if(!onUpdateAppearance)return;
     if(!await bhConfirm({title:'Restaurar aparência padrão',confirmLabel:'Restaurar',message:'Voltar tema, iconografia, estilo, fontes, títulos e ícones do menu para o padrão do BoardHub?'}))return;
-    onUpdateAppearance({...BH_APPEARANCE_DEFAULT,customIcons:appCfg.customIcons||[],navCustom:{}});
+    onUpdateAppearance({...BH_APPEARANCE_DEFAULT,customThemes:appCfg.customThemes||[],customMotif:appCfg.customMotif||BH_CUSTOM_MOTIF_DEFAULT,customIcons:appCfg.customIcons||[],navCustom:{}});
     showStatus('ok','✓ Aparência restaurada para o padrão.');
   };
   // Where the running JS came from: 'cache' (a compiled bundle reused) or 'babel'
@@ -20094,6 +20469,21 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
           onClose={()=>setIconPickerFor(null)}
         />
       )}
+      {paletteModal&&(
+        <CustomPaletteModal
+          initial={paletteModal}
+          onSave={saveCustomTheme}
+          onDelete={deleteCustomTheme}
+          onClose={()=>setPaletteModal(null)}
+        />
+      )}
+      {motifModalOpen&&(
+        <CustomMotifModal
+          customMotif={appCfg.customMotif}
+          onChange={cm=>onUpdateAppearance?.({customMotif:cm,motif:'custom',showStave:true})}
+          onClose={()=>setMotifModalOpen(false)}
+        />
+      )}
 
       {/* Top header + tabs */}
       <div style={{display:'flex',alignItems:isMobile?'flex-start':'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',flexShrink:0}}>
@@ -20168,31 +20558,24 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
           gap:12,
           overflow:isMobile?'visible':'hidden',
         }}>
-          {/* Column 1: Estilos Prontos & Paleta de Cores */}
+          {/* Column 1: Temas & Paleta Própria */}
           <div className="card" style={{padding:'13px 15px',display:'flex',flexDirection:'column',gap:9,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
-            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
-              <span className="label label-section"><StaveGlyph name="clef"/>Temas & Paleta</span>
-              <button type="button" onClick={toggleAutoTheme} aria-pressed={appCfg.themeMode==='automatico'}
-                style={{
-                  display:'inline-flex',alignItems:'center',gap:5,padding:'3px 9px',borderRadius:999,cursor:'pointer',
-                  fontFamily:'var(--font-body)',fontSize:'.66rem',fontWeight:600,
-                  border:'1px solid '+(appCfg.themeMode==='automatico'?'var(--text)':'var(--border)'),
-                  background:appCfg.themeMode==='automatico'?'var(--text)':'transparent',
-                  color:appCfg.themeMode==='automatico'?'var(--bg)':'var(--muted)',
-                }}>
-                <Icon name="clock" size={11}/> Automático
-              </button>
-            </div>
-            <div>
-              <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Combinações prontas (cor + iconografia + estilo)</div>
-              <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
-                {BH_VIBE_PRESETS.map(p=>(
-                  <button key={p.id} type="button" onClick={()=>onUpdateAppearance?.(p.patch)} title={p.desc}
-                    style={{padding:'4px 9px',borderRadius:999,border:'1px solid var(--border)',background:'var(--bg)',color:'var(--text)',fontFamily:'var(--font-body)',fontSize:'.7rem',fontWeight:600,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4}}>
-                    <StaveGlyph name="quarter" size={11} motifOverride={p.patch.motif} style={{marginRight:0}}/>
-                    {p.name}
-                  </button>
-                ))}
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,flexWrap:'wrap'}}>
+              <span className="label label-section"><StaveGlyph name="clef"/>Temas & Paletas</span>
+              <div style={{display:'flex',alignItems:'center',gap:5}}>
+                <button type="button" onClick={()=>setPaletteModal({})} className="btn btn-outline" style={{padding:'3px 8px',fontSize:'.66rem',borderRadius:999}}>
+                  <Icon name="plus" size={11}/> Criar paleta
+                </button>
+                <button type="button" onClick={toggleAutoTheme} aria-pressed={appCfg.themeMode==='automatico'}
+                  style={{
+                    display:'inline-flex',alignItems:'center',gap:4,padding:'3px 8px',borderRadius:999,cursor:'pointer',
+                    fontFamily:'var(--font-body)',fontSize:'.66rem',fontWeight:600,
+                    border:'1px solid '+(appCfg.themeMode==='automatico'?'var(--text)':'var(--border)'),
+                    background:appCfg.themeMode==='automatico'?'var(--text)':'transparent',
+                    color:appCfg.themeMode==='automatico'?'var(--bg)':'var(--muted)',
+                  }}>
+                  <Icon name="clock" size={11}/> Auto
+                </button>
               </div>
             </div>
             {appCfg.themeMode==='automatico'&&(
@@ -20201,6 +20584,39 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
               </div>
             )}
             <div style={{display:'flex',flexDirection:'column',gap:7,flex:1,minHeight:0,overflowY:isMobile?'visible':'auto',paddingRight:2}}>
+              {(appCfg.customThemes||[]).length>0&&(
+                <div>
+                  <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Minhas Paletas</div>
+                  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
+                    {appCfg.customThemes.map(ct=>{
+                      const isAuto=appCfg.themeMode==='automatico';
+                      const isSelected=isAuto?(ct.scheme==='light'?appCfg.lightTheme===ct.id:appCfg.darkTheme===ct.id):(resolvedTheme.id===ct.id);
+                      return(
+                        <div key={ct.id} style={{position:'relative',display:'flex'}}>
+                          <button type="button" onClick={()=>selectTheme(ct)} aria-pressed={isSelected}
+                            style={{
+                              flex:1,display:'flex',flexDirection:'column',gap:5,padding:'8px 10px',borderRadius:10,textAlign:'left',cursor:'pointer',
+                              border:isSelected?'1.5px solid var(--text)':'1px solid var(--border)',
+                              background:isSelected?'rgba(var(--ink),.04)':'var(--bg)',minWidth:0,
+                            }}>
+                            <div style={{display:'flex',alignItems:'center',gap:6,width:'100%',paddingRight:16}}>
+                              <div style={{display:'flex',borderRadius:5,overflow:'hidden',border:'1px solid rgba(128,128,128,.25)',height:14,width:40,flexShrink:0}}>
+                                {ct.swatches.map((hex,i)=><span key={i} style={{flex:1,background:hex}}/>)}
+                              </div>
+                              <span style={{fontSize:'.76rem',fontWeight:600,color:'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:1}}>{ct.name}</span>
+                            </div>
+                            <div style={{fontSize:'.64rem',color:'var(--muted)'}}>{ct.scheme==='dark'?'Escuro':'Claro'} · personalizada</div>
+                          </button>
+                          <button type="button" title="Editar paleta" aria-label={'Editar '+ct.name} onClick={()=>setPaletteModal(ct)}
+                            style={{position:'absolute',top:5,right:5,width:20,height:20,borderRadius:5,border:'none',background:'transparent',color:'var(--muted)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+                            <Icon name="pencil" size={11}/>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div>
                 <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Claros</div>
                 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
@@ -20244,12 +20660,20 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
             <span className="label label-section"><StaveGlyph name="half"/>Iconografia, Estilo & Fontes</span>
             <div style={{display:'flex',flexDirection:'column',gap:10,flex:1,minHeight:0,overflowY:isMobile?'visible':'auto',paddingRight:2}}>
               <div>
-                <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Iconografia (ornamentos & títulos)</div>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,marginBottom:4}}>
+                  <span style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)'}}>Iconografia (ornamentos & títulos)</span>
+                  <button type="button" className="btn btn-outline" style={{padding:'2px 8px',fontSize:'.64rem',borderRadius:999}} onClick={()=>setMotifModalOpen(true)}>
+                    <Icon name="upload" size={10}/> Substituir / Upload kit
+                  </button>
+                </div>
                 <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:5}}>
                   {BH_MOTIFS.map(m=>{
                     const on=appCfg.motif===m.id;
                     return(
-                      <button key={m.id} type="button" onClick={()=>onUpdateAppearance?.({motif:m.id,showStave:m.id!=='nenhum'})} aria-pressed={on}
+                      <button key={m.id} type="button" onClick={()=>{
+                        onUpdateAppearance?.({motif:m.id,showStave:m.id!=='nenhum'});
+                        if(m.id==='custom'&&!Object.values(appCfg.customMotif?.slots||{}).some(Boolean))setMotifModalOpen(true);
+                      }} aria-pressed={on}
                         style={{
                           padding:'6px 7px',borderRadius:8,textAlign:'left',cursor:'pointer',
                           border:on?'1.5px solid var(--text)':'1px solid var(--border)',
@@ -20257,7 +20681,7 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
                           display:'flex',flexDirection:'column',gap:2,
                         }}>
                         <div style={{display:'flex',alignItems:'center',gap:4,color:'var(--text)'}}>
-                          {m.id==='nenhum'?<Icon name="minus" size={13}/>:<StaveGlyph name="clef" size={14} motifOverride={m.id} style={{marginRight:0}}/>}
+                          {m.id==='nenhum'?<Icon name="minus" size={13}/>:m.id==='custom'?<Icon name="upload" size={12}/>:<StaveGlyph name="clef" size={14} motifOverride={m.id} style={{marginRight:0}}/>}
                           <span style={{fontSize:'.74rem',fontWeight:600}}>{m.name}</span>
                         </div>
                         <div style={{fontSize:'.6rem',color:'var(--muted)',lineHeight:1.2}}>{m.desc}</div>

@@ -53,7 +53,7 @@ export const EXPECTED = {
   disp: ['bhDispName', 'bhDispPlan', 'bhDispAccept', 'bhIsAnimated', 'bhDispCacheState'],
   narrative: ['BH_NARRATIVE_STAGES', 'BH_NARRATIVE_TEMPLATES', 'bhNarrativeTemplate', 'bhNarrativeNormalize', 'bhNarrativeSetField', 'bhNarrativeSetTemplate', 'bhNarrativeSetBeat', 'bhNarrativeSetPlot', 'BH_NARRATIVE_VIZ', 'BH_NARRATIVE_ABOUT', 'bhNarrativeLayout', 'BH_STORY_PLOTS', 'bhStoryPlot', 'bhNarrativeCopyOutline', 'bhNarrativeBoardAdd', 'bhNarrativeBoardEdit', 'bhNarrativeBoardMove', 'bhNarrativeBoardRemove', 'bhNarrativeFilled', 'bhNarrativeProgress'],
   navlayout: ['BH_NAV_DEFAULT', 'bhNavLayout', 'bhNavMove'],
-  appearance: ['BH_THEMES', 'BH_THEME_MAP', 'BH_DISPLAY_FONTS', 'BH_BODY_FONTS', 'BH_ICON_CHOICES', 'BH_MOTIFS', 'BH_UI_STYLES', 'BH_VIBE_PRESETS', 'BH_DASHBOARD_BLOCKS', 'BH_PAGE_LAYOUT_DEFAULT', 'BH_APPEARANCE_DEFAULT', 'bhSanitizeSvgIcon', 'bhPageLayoutNormalize', 'bhDashboardZones', 'bhMoveBlock', 'bhSetBlockZone', 'bhAppearanceNormalize', 'bhResolveTheme', 'bhGoogleFontsHref', 'bhMergeNavItems'],
+  appearance: ['BH_THEMES', 'BH_THEME_MAP', 'BH_DISPLAY_FONTS', 'BH_BODY_FONTS', 'BH_ICON_CHOICES', 'BH_MOTIFS', 'BH_UI_STYLES', 'BH_CUSTOM_MOTIF_SLOTS', 'BH_CUSTOM_MOTIF_DEFAULT', 'BH_DASHBOARD_BLOCKS', 'BH_PAGE_LAYOUT_DEFAULT', 'BH_APPEARANCE_DEFAULT', 'bhHexToRgb', 'bhMixHex', 'bhCustomThemeVars', 'bhSanitizeSvgIcon', 'bhPageLayoutNormalize', 'bhDashboardZones', 'bhMoveBlock', 'bhSetBlockZone', 'bhAppearanceNormalize', 'bhResolveTheme', 'bhGoogleFontsHref', 'bhMergeNavItems'],
   studies: ['BH_STUDY_KINDS', 'bhNewStudy', 'bhStudyMatches', 'bhStudyList', 'bhStudyTeam', 'bhStudyTeamSummary'],
   brdate: ['bhIsoToBR', 'bhBRToIso'],
   lsstate: ['BH_LS_PACKED', 'bhLsPack', 'bhLsIsPacked', 'bhLsUnpack'],
