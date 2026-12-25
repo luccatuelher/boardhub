@@ -1331,6 +1331,100 @@ const BH_VIBE_PRESETS=[
   {id:'storyboard',name:'Estúdio Pro',desc:'Grafite + Cinema',patch:{themeMode:'grafite',darkTheme:'grafite',motif:'cinema',uiStyle:'studio',displayFont:'space',bodyFont:'inter',accent:'#8AA4C8',iconStroke:1.65}},
   {id:'zine',name:'Zine Botânico',desc:'Sálvia + Alto contraste',patch:{themeMode:'botanica',lightTheme:'botanica',motif:'botanico',uiStyle:'brutal',displayFont:'newsreader',bodyFont:'ibmplex',accent:'#2F5D4A',iconStroke:1.65}},
 ];
+const BH_DASHBOARD_BLOCKS=[
+  {id:'greeting',label:'Saudação e data',zone:'top',visible:true},
+  {id:'rank',label:'Painel de Rank & Foco',zone:'top',visible:true},
+  {id:'projects',label:'Projetos em andamento',zone:'left',visible:true},
+  {id:'notes',label:'Notas fixadas',zone:'left',visible:true},
+  {id:'pomodoro',label:'Timer Pomodoro',zone:'right',visible:true},
+  {id:'tasks',label:'Lista de atividades',zone:'right',visible:true},
+  {id:'mentors',label:'Inspirações principais',zone:'full',visible:true},
+];
+const BH_PAGE_LAYOUT_DEFAULT={
+  sidebar:{hidden:[],showActiveProjects:true,showSearch:true},
+  dashboard:{
+    maxWidth:'960',
+    split:'50-50',
+    greetingName:'Artista',
+    blocks:BH_DASHBOARD_BLOCKS.map(b=>({...b})),
+  },
+  projects:{columns:'3',showTimeline:true,showFilters:true,showReceivable:true,showCovers:true,timelinePosition:'top'},
+  mentors:{columns:'3',showSearch:true,showFilters:true,showCovers:true},
+  studies:{columns:'auto',showSearch:true,showFilters:true,showCovers:true},
+};
+const bhPageLayoutNormalize=(raw)=>{
+  const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+  const sb=src.sidebar&&typeof src.sidebar==='object'?src.sidebar:{};
+  const lockNav=new Set(['dashboard','sync']);
+  const hidden=Array.isArray(sb.hidden)?[...new Set(sb.hidden.filter(id=>typeof id==='string'&&!lockNav.has(id)))]:[];
+  const d=src.dashboard&&typeof src.dashboard==='object'?src.dashboard:{};
+  const maxWidth=['960','1200','full'].includes(d.maxWidth)?d.maxWidth:'960';
+  const split=['50-50','60-40','40-60'].includes(d.split)?d.split:'50-50';
+  const greetingName=typeof d.greetingName==='string'&&d.greetingName.trim()?d.greetingName.trim().slice(0,28):'Artista';
+  const validZones=new Set(['top','left','right','full']);
+  const byDef=new Map(BH_DASHBOARD_BLOCKS.map(b=>[b.id,b]));
+  const seen=new Set(),blocks=[];
+  if(Array.isArray(d.blocks)){
+    for(const item of d.blocks){
+      if(!item||typeof item!=='object'||!byDef.has(item.id)||seen.has(item.id))continue;
+      seen.add(item.id);
+      const def=byDef.get(item.id);
+      blocks.push({id:def.id,label:def.label,zone:validZones.has(item.zone)?item.zone:def.zone,visible:item.visible!==false});
+    }
+  }
+  for(const def of BH_DASHBOARD_BLOCKS){if(!seen.has(def.id))blocks.push({...def});}
+  const p=src.projects&&typeof src.projects==='object'?src.projects:{};
+  const m=src.mentors&&typeof src.mentors==='object'?src.mentors:{};
+  const s=src.studies&&typeof src.studies==='object'?src.studies:{};
+  return {
+    sidebar:{hidden,showActiveProjects:sb.showActiveProjects!==false,showSearch:sb.showSearch!==false},
+    dashboard:{maxWidth,split,greetingName,blocks},
+    projects:{
+      columns:['2','3','4','auto'].includes(String(p.columns))?String(p.columns):'3',
+      showTimeline:p.showTimeline!==false,
+      showFilters:p.showFilters!==false,
+      showReceivable:p.showReceivable!==false,
+      showCovers:p.showCovers!==false,
+      timelinePosition:p.timelinePosition==='bottom'?'bottom':'top',
+    },
+    mentors:{
+      columns:['2','3','4'].includes(String(m.columns))?String(m.columns):'3',
+      showSearch:m.showSearch!==false,
+      showFilters:m.showFilters!==false,
+      showCovers:m.showCovers!==false,
+    },
+    studies:{
+      columns:['2','3','4','auto'].includes(String(s.columns))?String(s.columns):'auto',
+      showSearch:s.showSearch!==false,
+      showFilters:s.showFilters!==false,
+      showCovers:s.showCovers!==false,
+    },
+  };
+};
+const bhDashboardZones=(blocks,split='50-50')=>{
+  const list=Array.isArray(blocks)?blocks:BH_DASHBOARD_BLOCKS;
+  const top=list.filter(b=>b.visible&&b.zone==='top');
+  const left=list.filter(b=>b.visible&&b.zone==='left');
+  const right=list.filter(b=>b.visible&&b.zone==='right');
+  const full=list.filter(b=>b.visible&&b.zone==='full');
+  const hasLeft=left.length>0,hasRight=right.length>0;
+  const gridColumns=hasLeft&&hasRight?(split==='60-40'?'1.35fr 1fr':split==='40-60'?'1fr 1.35fr':'1fr 1fr'):(hasLeft||hasRight?'1fr':'');
+  return {top,left,right,full,hasLeft,hasRight,gridColumns};
+};
+const bhMoveBlock=(blocks,id,dir)=>{
+  const list=blocks.map(b=>({...b}));
+  const idx=list.findIndex(b=>b.id===id);
+  if(idx<0)return list;
+  const zone=list[idx].zone;
+  const zoneIndices=list.map((b,i)=>b.zone===zone?i:-1).filter(i=>i>=0);
+  const pos=zoneIndices.indexOf(idx);
+  const swapPos=pos+dir;
+  if(swapPos<0||swapPos>=zoneIndices.length)return list;
+  const targetIdx=zoneIndices[swapPos];
+  const tmp=list[idx];list[idx]=list[targetIdx];list[targetIdx]=tmp;
+  return list;
+};
+const bhSetBlockZone=(blocks,id,zone)=>blocks.map(b=>b.id===id?{...b,zone}:b);
 const BH_APPEARANCE_DEFAULT={
   themeMode:'mattinata',
   lightTheme:'mattinata',
@@ -1345,6 +1439,7 @@ const BH_APPEARANCE_DEFAULT={
   showStave:true,
   customIcons:[],
   navCustom:{},
+  pageLayout:BH_PAGE_LAYOUT_DEFAULT,
 };
 const bhSanitizeSvgIcon=(svgText)=>{
   if(typeof svgText!=='string')return '';
@@ -1393,7 +1488,8 @@ const bhAppearanceNormalize=(raw)=>{
       if(entry.label||entry.icon)navCustom[k]=entry;
     }
   }
-  return {themeMode,lightTheme,darkTheme,displayFont,bodyFont,accent,fontScale,iconStroke,motif,uiStyle,showStave,customIcons,navCustom};
+  const pageLayout=bhPageLayoutNormalize(src.pageLayout);
+  return {themeMode,lightTheme,darkTheme,displayFont,bodyFont,accent,fontScale,iconStroke,motif,uiStyle,showStave,customIcons,navCustom,pageLayout};
 };
 const bhResolveTheme=(appearance,hour=new Date().getHours())=>{
   const a=bhAppearanceNormalize(appearance);
@@ -7229,6 +7325,9 @@ const splitHubName=name=>{const m=(name||'BoardHub').match(/^([A-Z][a-z]*)([A-Z]
 // Desktop: fixed left sidebar
 const SidebarDesktop=React.memo(({activeView,setView,resetView,isMobile,setForceMobile,hubName,osName,projects,tasks,onOpenCmd,onSelectProject,theme,themeMode,onToggleTheme,localSaveStatus,navGroups,onNavLayout})=>{
   const [arrange,setArrange]=useState(false);
+  const sbCfg=React.useContext(AppearanceCtx)?.pageLayout?.sidebar||BH_PAGE_LAYOUT_DEFAULT.sidebar;
+  const hiddenNav=useMemo(()=>new Set(sbCfg.hidden||[]),[sbCfg.hidden]);
+  const visibleNavGroups=useMemo(()=>navGroups.map(g=>g.filter(item=>!hiddenNav.has(item.id))),[navGroups,hiddenNav]);
   const [drag,setDrag]=useState(null);
   const dragRef=useRef(null);
   const navRef=useRef(null);
@@ -7271,10 +7370,12 @@ const SidebarDesktop=React.memo(({activeView,setView,resetView,isMobile,setForce
       </div>
       <div style={{fontSize:'.62rem',color:'var(--muted)',letterSpacing:'.1em',textTransform:'uppercase',marginTop:3}}>{osName||'Storyboard OS'}</div>
     </div>
-    <button onClick={onOpenCmd} className="hover-border-text" style={{display:'flex',alignItems:'center',gap:8,padding:'7px 10px',borderRadius:8,border:'1px solid var(--border)',background:'var(--bg)',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.78rem',fontWeight:400,color:'var(--muted)',transition:'all .15s',width:'100%',marginBottom:16,textAlign:'left'}}>
-      <Icon name="search" size={13}/><span style={{flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>Buscar...</span><span className="cmd-kbd" style={{fontSize:'.62rem'}}>{BH_MOD_LABEL}+K</span>
-    </button>
-    {activeProjects.length>0&&(
+    {sbCfg.showSearch!==false&&(
+      <button onClick={onOpenCmd} className="hover-border-text" style={{display:'flex',alignItems:'center',gap:8,padding:'7px 10px',borderRadius:8,border:'1px solid var(--border)',background:'var(--bg)',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.78rem',fontWeight:400,color:'var(--muted)',transition:'all .15s',width:'100%',marginBottom:16,textAlign:'left'}}>
+        <Icon name="search" size={13}/><span style={{flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>Buscar...</span><span className="cmd-kbd" style={{fontSize:'.62rem'}}>{BH_MOD_LABEL}+K</span>
+      </button>
+    )}
+    {sbCfg.showActiveProjects!==false&&activeProjects.length>0&&(
       <>
         <div className="sidebar-section-label">Em andamento</div>
         {activeProjects.slice(0,4).map(p=>(
@@ -7285,9 +7386,9 @@ const SidebarDesktop=React.memo(({activeView,setView,resetView,isMobile,setForce
         ))}
       </>
     )}
-    <div className="sidebar-section-label" style={{marginTop:activeProjects.length>0?16:0}}>Menu</div>
+    <div className="sidebar-section-label" style={{marginTop:sbCfg.showActiveProjects!==false&&activeProjects.length>0?16:0}}>Menu</div>
     <nav ref={navRef} style={{display:'flex',flexDirection:'column',gap:2,flex:1}}>
-      {navGroups.map((group,gi)=>(
+      {(arrange?navGroups:visibleNavGroups).map((group,gi)=>(
         <div key={gi} data-nav-group={gi} style={{display:'flex',flexDirection:'column',gap:2,paddingTop:gi>0&&(group.length>0||arrange)?8:0,marginTop:gi>0&&(group.length>0||arrange)?8:0,borderTop:gi>0&&(group.length>0||arrange)?'1px solid var(--border)':'none',minHeight:arrange?36:0,borderRadius:8,background:arrange&&drag&&drag.group===gi?'rgba(var(--ink),.04)':'transparent'}}>
           {group.map(item=>(
             <div key={item.id} data-nav-id={item.id} style={{display:'flex',alignItems:'center',gap:2,opacity:drag&&drag.id===item.id?.4:1,borderTop:arrange&&drag&&drag.over===item.id&&drag.id!==item.id?'2px solid var(--text)':'2px solid transparent'}}>
@@ -7345,8 +7446,10 @@ const MORE_ITEMS=[
 const SidebarMobile=React.memo(({activeView,setView,resetView,setForceMobile,hubName,onOpenCmd,theme,themeMode,onToggleTheme,localSaveStatus,navCustom})=>{
   const [moreOpen,setMoreOpen]=useState(false);
   const lastTabTapRef=useRef({id:null,at:0});
-  const tabItems=useMemo(()=>bhMergeNavItems(TAB_ITEMS,navCustom),[navCustom]);
-  const moreItems=useMemo(()=>bhMergeNavItems(MORE_ITEMS,navCustom),[navCustom]);
+  const sbCfg=React.useContext(AppearanceCtx)?.pageLayout?.sidebar||BH_PAGE_LAYOUT_DEFAULT.sidebar;
+  const hiddenNav=useMemo(()=>new Set(sbCfg.hidden||[]),[sbCfg.hidden]);
+  const tabItems=useMemo(()=>bhMergeNavItems(TAB_ITEMS,navCustom).filter(i=>!hiddenNav.has(i.id)),[navCustom,hiddenNav]);
+  const moreItems=useMemo(()=>bhMergeNavItems(MORE_ITEMS,navCustom).filter(i=>!hiddenNav.has(i.id)),[navCustom,hiddenNav]);
   const allNav=useMemo(()=>bhMergeNavItems(NAV_ITEMS,navCustom),[navCustom]);
   const go=id=>{
     const now=Date.now(),last=lastTabTapRef.current;
@@ -10598,165 +10701,162 @@ const Dashboard=React.memo(({projects,notes,mentors,tasks,setTasks,setView,setNo
   const isSmall = !isMobile && typeof window !== 'undefined' && window.innerHeight < 800;
   // Too short for a preview line under each pinned note; the 4 titles still fit.
   const isTight = isSmall && window.innerHeight < 700;
-  const content=(
-    <div className="dashboard-shell fade-up" style={{maxWidth:960,margin:'0 auto',width:'100%',boxSizing:'border-box',height:isMobile?'auto':'calc(100vh - 48px)',display:'flex',flexDirection:'column',overflow:'auto',gap:0}}>
-      {/* Header */}
-      <div className="dashboard-header" style={{marginBottom:isMobile?10:isSmall?8:12,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'space-between',gap:isMobile?9:18,flexDirection:isMobile?'column':'row'}}>
+  const dLayout=React.useContext(AppearanceCtx)?.pageLayout?.dashboard||BH_PAGE_LAYOUT_DEFAULT.dashboard;
+  const dZones=useMemo(()=>bhDashboardZones(dLayout.blocks,dLayout.split),[dLayout.blocks,dLayout.split]);
+  const shellMaxWidth=dLayout.maxWidth==='full'?'100%':Number(dLayout.maxWidth)||960;
+
+  const renderDashBlock=(id,zone,colLen)=>{
+    const solo=colLen===1;
+    if(id==='greeting')return(
+      <div key="greeting" className="dashboard-header" style={{marginBottom:isMobile?10:isSmall?8:12,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'space-between',gap:isMobile?9:18,flexDirection:isMobile?'column':'row'}}>
         <div style={{minWidth:0,width:isMobile?'100%':'auto',flex:1}}>
-          <h1 className="serif stave-title" style={{fontSize:isMobile?'1.9rem':isSmall?'2rem':'2.5rem',fontWeight:300,letterSpacing:'-0.02em',marginBottom:2,lineHeight:1.1,overflow:'visible'}}><StaveTitleNotes fig="big" w={66} style={{top:'calc(50% + 4px)'}}/>{greeting}{streakDays>2?<>, <em style={{color:'var(--muted)'}}>{'dia '+streakDays+' de foco.'}</em></>:<>, <em>Artista.</em></>}</h1>
+          <h1 className="serif stave-title" style={{fontSize:isMobile?'1.9rem':isSmall?'2rem':'2.5rem',fontWeight:300,letterSpacing:'-0.02em',marginBottom:2,lineHeight:1.1,overflow:'visible'}}><StaveTitleNotes fig="big" w={66} style={{top:'calc(50% + 4px)'}}/>{greeting}{streakDays>2?<>, <em style={{color:'var(--muted)'}}>{'dia '+streakDays+' de foco.'}</em></>:<>, <em>{(dLayout.greetingName||'Artista')+'.'}</em></>}</h1>
           <p style={{color:'var(--muted)',fontSize:isSmall?'.76rem':'.82rem'}}>{new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}</p>
         </div>
       </div>
-      {!rankIsPaused(pomoData?.rank)&&<RankProfilePanel pomoData={pomoData} isMobile={isMobile} isSmall={isSmall} onOpenPost={onOpenSessionPost} onResumeSession={onResumeSession} galleryPosts={galleryPosts} projects={projects}/>}
-      {/* Main grid - fills remaining height */}
-      <div className="dashboard-main-grid" style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:isSmall?10:14,flex:1,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
-        {/* LEFT: projects + recent notes */}
-        <div className="dashboard-column dashboard-column-left" style={{display:'flex',flexDirection:'column',gap:isSmall?7:10,minWidth:0,overflow:isMobile?'visible':'hidden',paddingRight:isMobile?0:2}}>
-          {/* Projetos ativos */}
-          <div className="dashboard-project-pane" style={isMobile?{display:'flex',flexDirection:'column'}:{/* Sized to its content up to the old fixed height, and it shrinks together with the notes pane so the left column never needs a scrollbar. */flex:'3 1 0',minHeight:0,display:'flex',flexDirection:'column',overflow:'hidden'}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?5:7,flexShrink:0}}>
-              <span className="label label-section"><StaveGlyph name="half"/>Em andamento</span>
-              <button className="btn btn-outline" style={{padding:'3px 7px',fontSize:'.7rem'}} onClick={()=>setView('projects')}>Ver todos <Icon name="arrow-right" size={10}/></button>
-            </div>
-            {active.length===0&&<div className="card" style={{padding:'28px 16px',textAlign:'center',color:'var(--muted)',display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
-              {/* M4: it was a rounded square with a gradient and a folder icon
-                  inside — the most "app template" element on the screen. A REST
-                  says the same thing in the language of the rest of the
-                  interface. */}
-              <StaveRest size={56} style={{color:'var(--muted)',marginBottom:2}}/>
-              <span style={{fontWeight:600,fontSize:'.84rem',color:'var(--text)'}}>Nenhum projeto ativo</span>
-              <span style={{fontSize:'.76rem',lineHeight:1.4}}>Comece criando um novo projeto.</span>
-              <button className="btn btn-outline" style={{padding:'5px 14px',fontSize:'.76rem',marginTop:2}} onClick={()=>setView('projects')}>
-                <Icon name="plus" size={12}/> Criar Projeto
-              </button>
-            </div>}
-            <div className="dashboard-project-list" style={{display:'flex',flexDirection:'column',gap:isSmall?4:6,flex:1,minHeight:0,overflow:isMobile?'auto':'hidden',paddingRight:2}}>
-              {active.slice(0,4).map(p=>{
-                const pt=p.projectTasks||[];const total=pt.length;const done=pt.filter(t=>t.status==='Concluído').length;
-                const pct=total>0?Math.round((done/total)*100):0;const r=10;const c=2*Math.PI*r;const offset=c-(pct/100)*c;
-                return(
-                <div key={p.id} className="card card-project card-click" onClick={()=>onSelectProject?.(p)}
-                  {...keyActivate(()=>onSelectProject?.(p),'Abrir projeto '+(p.title||''))} style={{padding:isSmall?'3px 10px':'7px 12px',display:'flex',alignItems:'center',gap:10,...(isMobile?null:{flex:'1 1 0',minHeight:isSmall?34:40,maxHeight:isSmall?64:88})}}>
-                    <BgImg src={p.cover} style={{width:isSmall?28:34,height:isSmall?28:34,borderRadius:6,flexShrink:0,backgroundSize:'cover',backgroundPosition:'center',backgroundColor:'var(--bg)'}}/>
-                    <div style={{flex:1,minWidth:0}}>
-                      <div style={{fontWeight:600,fontSize:'.8rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.title}</div>
-                      <div style={{fontSize:'.66rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:6}}>
-                        <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.client}</span>
-                        {total>0&&<span style={{fontSize:'.62rem'}}>{done+'/'+total}</span>}
-                        {Number(p.shotsTotal)>0&&<span style={{fontSize:'.62rem',display:'flex',alignItems:'center',gap:2,flexShrink:0}}><Icon name="clapperboard" size={9}/>{(p.shotsDone||0)+'/'+p.shotsTotal}</span>}
-                        {(()=>{const di=deadlineInfo(p.deadline);return di?<span title={'Deadline: '+di.date} style={{fontSize:'.62rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',padding:'1px 6px',borderRadius:4,background:di.bg,color:di.color,flexShrink:0,border:di.urgent?'1px solid '+di.color+'33':'1px solid transparent'}}>{di.label}</span>:null;})()}
-                      </div>
-                    </div>
-                    {total>0&&(
-                      <svg width={26} height={26} className="progress-ring" style={{flexShrink:0}}>
-                        <circle className="progress-ring-bg" cx={13} cy={13} r={r} strokeWidth={2.5}/>
-                        <circle className="progress-ring-fill" cx={13} cy={13} r={r} strokeWidth={2.5}
-                          stroke={pct===100?'var(--ok-strong)':'var(--text)'}
-                          strokeDasharray={c} strokeDashoffset={offset}/>
-                      </svg>
-                    )}
-                    <span aria-hidden="true" style={{color:'var(--muted)',display:'flex',alignItems:'center',flexShrink:0}}><Icon name="arrow-right" size={13}/></span>
+    );
+    if(id==='rank')return !rankIsPaused(pomoData?.rank)?<div key="rank" style={{flexShrink:0}}><RankProfilePanel pomoData={pomoData} isMobile={isMobile} isSmall={isSmall} onOpenPost={onOpenSessionPost} onResumeSession={onResumeSession} galleryPosts={galleryPosts} projects={projects}/></div>:null;
+    if(id==='projects')return(
+      <div key="projects" className="dashboard-project-pane" style={isMobile||zone==='top'||zone==='full'?{display:'flex',flexDirection:'column',flexShrink:0}:{flex:solo?'1 1 0':'3 1 0',minHeight:0,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?5:7,flexShrink:0}}>
+          <span className="label label-section"><StaveGlyph name="half"/>Em andamento</span>
+          <button className="btn btn-outline" style={{padding:'3px 7px',fontSize:'.7rem'}} onClick={()=>setView('projects')}>Ver todos <Icon name="arrow-right" size={10}/></button>
+        </div>
+        {active.length===0&&<div className="card" style={{padding:'28px 16px',textAlign:'center',color:'var(--muted)',display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
+          <StaveRest size={56} style={{color:'var(--muted)',marginBottom:2}}/>
+          <span style={{fontWeight:600,fontSize:'.84rem',color:'var(--text)'}}>Nenhum projeto ativo</span>
+          <span style={{fontSize:'.76rem',lineHeight:1.4}}>Comece criando um novo projeto.</span>
+          <button className="btn btn-outline" style={{padding:'5px 14px',fontSize:'.76rem',marginTop:2}} onClick={()=>setView('projects')}>
+            <Icon name="plus" size={12}/> Criar Projeto
+          </button>
+        </div>}
+        <div className="dashboard-project-list" style={{display:'flex',flexDirection:'column',gap:isSmall?4:6,flex:1,minHeight:0,overflow:isMobile||solo?'auto':'hidden',paddingRight:2}}>
+          {active.slice(0,solo?8:4).map(p=>{
+            const pt=p.projectTasks||[];const total=pt.length;const done=pt.filter(t=>t.status==='Concluído').length;
+            const pct=total>0?Math.round((done/total)*100):0;const r=10;const c=2*Math.PI*r;const offset=c-(pct/100)*c;
+            return(
+            <div key={p.id} className="card card-project card-click" onClick={()=>onSelectProject?.(p)}
+              {...keyActivate(()=>onSelectProject?.(p),'Abrir projeto '+(p.title||''))} style={{padding:isSmall?'3px 10px':'7px 12px',display:'flex',alignItems:'center',gap:10,...(isMobile||solo?null:{flex:'1 1 0',minHeight:isSmall?34:40,maxHeight:isSmall?64:88})}}>
+                <BgImg src={p.cover} style={{width:isSmall?28:34,height:isSmall?28:34,borderRadius:6,flexShrink:0,backgroundSize:'cover',backgroundPosition:'center',backgroundColor:'var(--bg)'}}/>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontWeight:600,fontSize:'.8rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.title}</div>
+                  <div style={{fontSize:'.66rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:6}}>
+                    <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.client}</span>
+                    {total>0&&<span style={{fontSize:'.62rem'}}>{done+'/'+total}</span>}
+                    {Number(p.shotsTotal)>0&&<span style={{fontSize:'.62rem',display:'flex',alignItems:'center',gap:2,flexShrink:0}}><Icon name="clapperboard" size={9}/>{(p.shotsDone||0)+'/'+p.shotsTotal}</span>}
+                    {(()=>{const di=deadlineInfo(p.deadline);return di?<span title={'Deadline: '+di.date} style={{fontSize:'.62rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',padding:'1px 6px',borderRadius:4,background:di.bg,color:di.color,flexShrink:0,border:di.urgent?'1px solid '+di.color+'33':'1px solid transparent'}}>{di.label}</span>:null;})()}
+                  </div>
                 </div>
-                );
-              })}
+                {total>0&&(
+                  <svg width={26} height={26} className="progress-ring" style={{flexShrink:0}}>
+                    <circle className="progress-ring-bg" cx={13} cy={13} r={r} strokeWidth={2.5}/>
+                    <circle className="progress-ring-fill" cx={13} cy={13} r={r} strokeWidth={2.5}
+                      stroke={pct===100?'var(--ok-strong)':'var(--text)'}
+                      strokeDasharray={c} strokeDashoffset={offset}/>
+                  </svg>
+                )}
+                <span aria-hidden="true" style={{color:'var(--muted)',display:'flex',alignItems:'center',flexShrink:0}}><Icon name="arrow-right" size={13}/></span>
             </div>
-          </div>
-          {/* Notas fixadas (até 4, como os projetos): ocupam o espaço que sobra na coluna. */}
-          <div className="dashboard-notes-pane" style={isMobile?undefined:{flex:'2 1 0',display:'flex',flexDirection:'column',minHeight:0,overflow:'hidden'}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?5:7,flexShrink:0}}>
-              <span className="label label-section"><StaveGlyph name="eighth"/>Notas Fixadas</span>
-              <button className="btn btn-outline" style={{padding:'3px 7px',fontSize:'.7rem'}} onClick={()=>setView('ideas')}>Ver todas <Icon name="arrow-right" size={10}/></button>
+            );
+          })}
+        </div>
+      </div>
+    );
+    if(id==='notes')return(
+      <div key="notes" className="dashboard-notes-pane" style={isMobile||zone==='top'||zone==='full'?{flexShrink:0}:{flex:solo?'1 1 0':'2 1 0',display:'flex',flexDirection:'column',minHeight:0,overflow:'hidden'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?5:7,flexShrink:0}}>
+          <span className="label label-section"><StaveGlyph name="eighth"/>Notas Fixadas</span>
+          <button className="btn btn-outline" style={{padding:'3px 7px',fontSize:'.7rem'}} onClick={()=>setView('ideas')}>Ver todas <Icon name="arrow-right" size={10}/></button>
+        </div>
+        {recentNotes.length===0&&<div className="card" style={{padding:'20px 12px',textAlign:'center',color:'var(--muted)',fontSize:'.82rem',display:'flex',flexDirection:'column',alignItems:'center',gap:6,flex:1,justifyContent:'center'}}>
+          <Icon name="pin" size={20} style={{opacity:.3}}/><span>Fixe até {BH_PIN_MAX} notas, pastas ou categorias em Anotações para vê-las aqui.</span>
+        </div>}
+        <div style={{display:'flex',flexDirection:'column',gap:isSmall?4:6,flex:1,minHeight:0,overflow:isMobile?'visible':'auto'}}>
+          {recentNotes.map(n=><div key={`${n._recentKind}-${n._recentFolderId||'root'}-${n.id}`} className="card card-click dashboard-pinned-note" draggable={recentNotes.length>1}
+            onDragStart={e=>{dragPinRef.current=pinTarget(n);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(n.id));}catch(_){}}}
+            onDragOver={e=>{if(!dragPinRef.current)return;e.preventDefault();e.dataTransfer.dropEffect='move';if(dragPinOver!==pinKey(n))setDragPinOver(pinKey(n));}}
+            onDrop={e=>{e.preventDefault();dropPin(n);}}
+            onDragEnd={()=>{dragPinRef.current=null;setDragPinOver(null);}}
+            onClick={()=>openRecentNote(n)} {...keyActivate(()=>openRecentNote(n),'Abrir nota '+(n.title||''))} style={{padding:isSmall?'6px 10px':'9px 12px',flex:isMobile?'1 1 auto':'1 1 0',flexShrink:0,minHeight:isMobile?undefined:isTight?30:isSmall?52:58,overflow:'hidden',maxHeight:solo?110:isSmall?64:84,display:'flex',flexDirection:'column',justifyContent:'center',gap:3,...(dragPinOver===pinKey(n)?{outline:'2px dashed var(--muted)',outlineOffset:-2}:null),minWidth:0}}>
+            <div style={{display:'flex',alignItems:'baseline',gap:8,minWidth:0}}>
+              <Icon name={n._recentKind==='category'?'layers-3':n._recentKind==='folder'?'folder':'pin'} size={11} style={{flexShrink:0,color:'var(--muted)',alignSelf:'center'}}/>
+              <div style={{fontWeight:600,fontSize:'.8rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',minWidth:0,flex:'1 1 auto'}}>{n.title||'Sem título'}</div>
+              {n._recentWhere&&<span title={'Pasta: '+n._recentWhere} style={{flex:'0 1 auto',maxWidth:'40%',fontSize:'.6rem',fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n._recentWhere}</span>}
+              <button type="button" className="dashboard-unpin" title="Desafixar" aria-label={'Desafixar '+(n.title||'nota')} onClick={e=>{e.stopPropagation();unpinRecent(n);}}><Icon name="x" size={11}/></button>
             </div>
-            {recentNotes.length===0&&<div className="card" style={{padding:'20px 12px',textAlign:'center',color:'var(--muted)',fontSize:'.82rem',display:'flex',flexDirection:'column',alignItems:'center',gap:6,flex:1,justifyContent:'center'}}>
-              <Icon name="pin" size={20} style={{opacity:.3}}/><span>Fixe até {BH_PIN_MAX} notas, pastas ou categorias em Anotações para vê-las aqui.</span>
-            </div>}
-            <div style={{display:'flex',flexDirection:'column',gap:isSmall?4:6,flex:1,minHeight:0,overflow:isMobile?'visible':'auto'}}>
-              {recentNotes.map(n=><div key={`${n._recentKind}-${n._recentFolderId||'root'}-${n.id}`} className="card card-click dashboard-pinned-note" draggable={recentNotes.length>1}
-                onDragStart={e=>{dragPinRef.current=pinTarget(n);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(n.id));}catch(_){}}}
-                onDragOver={e=>{if(!dragPinRef.current)return;e.preventDefault();e.dataTransfer.dropEffect='move';if(dragPinOver!==pinKey(n))setDragPinOver(pinKey(n));}}
-                onDrop={e=>{e.preventDefault();dropPin(n);}}
-                onDragEnd={()=>{dragPinRef.current=null;setDragPinOver(null);}}
-                onClick={()=>openRecentNote(n)} {...keyActivate(()=>openRecentNote(n),'Abrir nota '+(n.title||''))} style={{padding:isSmall?'6px 10px':'9px 12px',flex:isMobile?'1 1 auto':'1 1 0',flexShrink:0,minHeight:isMobile?undefined:isTight?30:isSmall?52:58,overflow:'hidden',maxHeight:isSmall?64:84,display:'flex',flexDirection:'column',justifyContent:'center',gap:3,...(dragPinOver===pinKey(n)?{outline:'2px dashed var(--muted)',outlineOffset:-2}:null),minWidth:0}}>
-                <div style={{display:'flex',alignItems:'baseline',gap:8,minWidth:0}}>
-                  <Icon name={n._recentKind==='category'?'layers-3':n._recentKind==='folder'?'folder':'pin'} size={11} style={{flexShrink:0,color:'var(--muted)',alignSelf:'center'}}/>
-                  <div style={{fontWeight:600,fontSize:'.8rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',minWidth:0,flex:'1 1 auto'}}>{n.title||'Sem título'}</div>
-                  {n._recentWhere&&<span title={'Pasta: '+n._recentWhere} style={{flex:'0 1 auto',maxWidth:'40%',fontSize:'.6rem',fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n._recentWhere}</span>}
-                  <button type="button" className="dashboard-unpin" title="Desafixar" aria-label={'Desafixar '+(n.title||'nota')} onClick={e=>{e.stopPropagation();unpinRecent(n);}}><Icon name="x" size={11}/></button>
-                </div>
-                <div style={{fontSize:'.68rem',color:'var(--muted)',lineHeight:1.4,display:'-webkit-box',WebkitLineClamp:1,WebkitBoxOrient:'vertical',overflow:'hidden',...(isTight?{display:'none'}:null)}}>{n._recentPreview||'Sem conteúdo'}</div>
-              </div>)}
-            </div>
+            <div style={{fontSize:'.68rem',color:'var(--muted)',lineHeight:1.4,display:'-webkit-box',WebkitLineClamp:1,WebkitBoxOrient:'vertical',overflow:'hidden',...(isTight?{display:'none'}:null)}}>{n._recentPreview||'Sem conteúdo'}</div>
+          </div>)}
+        </div>
+      </div>
+    );
+    if(id==='pomodoro')return(
+      <div key="pomodoro" style={{flexShrink:0}}><PomodoroTimer pomoData={pomoData} setPomoData={setPomoData} projects={projects} galleryFolders={galleryFolders} onSessionComplete={onSessionComplete} onResumeSession={onResumeSession} onOpenPost={onOpenSessionPost} galleryPosts={galleryPosts}/></div>
+    );
+    if(id==='tasks')return(
+      <div key="tasks" className="dashboard-activity-pane" style={isMobile||zone==='top'||zone==='full'?{display:'flex',flexDirection:'column',flexShrink:0}:{flex:'1 1 0',...(solo?null:{maxHeight:isSmall?'clamp(185px,29vh,230px)':'clamp(230px,34vh,320px)'}),minHeight:isSmall?140:160,display:'flex',flexDirection:'column'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?5:7,flexShrink:0}}>
+          <span className="label label-section"><StaveGlyph name="beamed"/>Lista de Atividades</span>
+          <div style={{display:'flex',gap:2}}>
+            {tasks.some(t=>t.done)&&<button className="btn btn-ghost" style={{padding:'2px 6px',fontSize:'.68rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:3}} onClick={async()=>{const n=tasks.filter(t=>t.done).length;if(await bhConfirm({message:`Remover ${n} ${n===1?'atividade feita':'atividades feitas'}?`,confirmLabel:'Remover',danger:true}))setTasks(p=>p.filter(t=>!t.done));}} title="Remover atividades concluídas">
+              <Icon name="eraser" size={11}/> Limpar feitas
+            </button>}
+            <button className="btn btn-ghost" style={{padding:'2px 6px',fontSize:'.68rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:3}} onClick={()=>setShowAllTasks(true)}>
+              <Icon name="list" size={11}/> Ver todas
+            </button>
           </div>
         </div>
-
-        {/* RIGHT: pomodoro + activities + recent notes */}
-        <div className="dashboard-column dashboard-column-right" style={{display:'flex',flexDirection:'column',gap:isSmall?7:10,minWidth:0,overflow:isMobile?'visible':'auto',paddingRight:isMobile?0:2}}>
-          <div style={{flexShrink:0}}><PomodoroTimer pomoData={pomoData} setPomoData={setPomoData} projects={projects} galleryFolders={galleryFolders} onSessionComplete={onSessionComplete} onResumeSession={onResumeSession} onOpenPost={onOpenSessionPost} galleryPosts={galleryPosts}/></div>
-          {/* Atividades gerais */}
-          <div className="dashboard-activity-pane" style={isMobile?{display:'flex',flexDirection:'column'}:{/* Fills what the timer leaves in the column (scrolling inside) instead of a fixed height that overflowed and clipped the card's bottom edge. */flex:'1 1 0',maxHeight:isSmall?'clamp(185px,29vh,230px)':'clamp(230px,34vh,320px)',minHeight:isSmall?140:160,display:'flex',flexDirection:'column'}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?5:7,flexShrink:0}}>
-              <span className="label label-section"><StaveGlyph name="beamed"/>Lista de Atividades</span>
-              <div style={{display:'flex',gap:2}}>
-                {tasks.some(t=>t.done)&&<button className="btn btn-ghost" style={{padding:'2px 6px',fontSize:'.68rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:3}} onClick={async()=>{const n=tasks.filter(t=>t.done).length;if(await bhConfirm({message:`Remover ${n} ${n===1?'atividade feita':'atividades feitas'}?`,confirmLabel:'Remover',danger:true}))setTasks(p=>p.filter(t=>!t.done));}} title="Remover atividades concluídas">
-                  <Icon name="eraser" size={11}/> Limpar feitas
-                </button>}
-                <button className="btn btn-ghost" style={{padding:'2px 6px',fontSize:'.68rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:3}} onClick={()=>setShowAllTasks(true)}>
-                  <Icon name="list" size={11}/> Ver todas
-                </button>
+        <div className="card" style={{padding:'10px 14px',flex:1,minHeight:0,display:'flex',flexDirection:'column'}}>
+          <div style={{display:'flex',gap:7,marginBottom:tasks.length>0?8:0,flexShrink:0}}>
+            <input value={newTask} onChange={e=>setNewTask(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addTask()}
+              placeholder="Nova atividade..." style={{flex:1,background:'transparent',border:'none',outline:'none',borderBottom:'1px solid var(--field-border)',fontFamily:'var(--font-body)',fontSize:'.8rem',color:'var(--text)',paddingBottom:3}}/>
+            <button onClick={addTask} className="btn btn-dark" style={{padding:'3px 8px',fontSize:'.73rem'}} title="Adicionar atividade" aria-label="Adicionar atividade"><Icon name="plus" size={12}/></button>
+          </div>
+          {tasks.length===0&&<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5,padding:'12px 0',color:'var(--muted)'}}>
+            <Icon name="check-circle" size={18} style={{opacity:.25}}/>
+            <p style={{fontSize:'.78rem',margin:0}}>Tudo limpo! Adicione uma atividade acima.</p>
+          </div>}
+          {tasks.length>0&&<div className="task-filter" role="group" aria-label="Filtrar atividades">
+            {[['all','Todas',tasks.length],['open','A fazer',tasks.filter(t=>!t.done).length],['done','Feitas',tasks.filter(t=>t.done).length]].map(([k,l,n])=>
+              <button key={k} type="button" aria-pressed={taskFilter===k} className={taskFilter===k?'on':''} onClick={()=>setTaskFilter(k)}>{l}<span>{n}</span></button>)}
+          </div>}
+          {tasks.length>0&&shownTasks.length===0&&<p style={{fontSize:'.76rem',color:'var(--muted)',margin:'6px 0',textAlign:'center'}}>{taskFilter==='done'?'Nenhuma atividade feita.':'Nada a fazer.'}</p>}
+          <div ref={taskListRef} className="dashboard-activity-list" style={{overflow:'auto',flex:1}}>
+            {shownTasks.slice(0,taskLimit).map(t=>(
+              <div key={t.id} className="task-row" style={{paddingTop:isSmall?4:6,paddingBottom:isSmall?4:6}}>
+                <button type="button" role="checkbox" aria-checked={!!t.done} aria-label={(t.done?'Desmarcar: ':'Concluir: ')+(t.text||'')} className={`task-check ${t.done?'done':''}`} onClick={()=>toggleTask(t.id)}/>
+                <span style={{flex:1,fontSize:'.8rem',textDecoration:t.done?'line-through':'none',color:t.done?'var(--muted)':'var(--text)',lineHeight:1.35}}>{t.text}</span>
+                <div style={{display:'flex',gap:3,flexShrink:0}}>
+                  {!liveNoteIds.has(String(t.noteId))&&<button onClick={()=>taskToNote(t)} title="Salvar como nota" aria-label={'Salvar como nota: '+(t.text||'')} className="btn btn-ghost" style={{padding:3}}><Icon name="file-plus" size={12}/></button>}
+                  {liveNoteIds.has(String(t.noteId))&&<button onClick={()=>onOpenNote?.({kind:'note',id:t.noteId})} title="Abrir nota" aria-label={'Abrir nota: '+(t.text||'')} className="btn btn-ghost" style={{padding:3,color:'var(--muted)'}}><Icon name="file-check" size={12}/></button>}
+                  <button onClick={()=>removeTask(t.id)} className="btn btn-ghost" style={{padding:3}} title="Remover atividade" aria-label={'Remover atividade: '+(t.text||'')}><Icon name="x" size={12}/></button>
+                </div>
               </div>
-            </div>
-            <div className="card" style={{padding:'10px 14px',flex:1,minHeight:0,display:'flex',flexDirection:'column'}}>
-              <div style={{display:'flex',gap:7,marginBottom:tasks.length>0?8:0,flexShrink:0}}>
-                <input value={newTask} onChange={e=>setNewTask(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addTask()}
-                  placeholder="Nova atividade..." style={{flex:1,background:'transparent',border:'none',outline:'none',borderBottom:'1px solid var(--field-border)',fontFamily:'var(--font-body)',fontSize:'.8rem',color:'var(--text)',paddingBottom:3}}/>
-                <button onClick={addTask} className="btn btn-dark" style={{padding:'3px 8px',fontSize:'.73rem'}} title="Adicionar atividade" aria-label="Adicionar atividade"><Icon name="plus" size={12}/></button>
-              </div>
-              {tasks.length===0&&<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5,padding:'12px 0',color:'var(--muted)'}}>
-                <Icon name="check-circle" size={18} style={{opacity:.25}}/>
-                <p style={{fontSize:'.78rem',margin:0}}>Tudo limpo! Adicione uma atividade acima.</p>
-              </div>}
-              {tasks.length>0&&<div className="task-filter" role="group" aria-label="Filtrar atividades">
-                {[['all','Todas',tasks.length],['open','A fazer',tasks.filter(t=>!t.done).length],['done','Feitas',tasks.filter(t=>t.done).length]].map(([k,l,n])=>
-                  <button key={k} type="button" aria-pressed={taskFilter===k} className={taskFilter===k?'on':''} onClick={()=>setTaskFilter(k)}>{l}<span>{n}</span></button>)}
-              </div>}
-              {tasks.length>0&&shownTasks.length===0&&<p style={{fontSize:'.76rem',color:'var(--muted)',margin:'6px 0',textAlign:'center'}}>{taskFilter==='done'?'Nenhuma atividade feita.':'Nada a fazer.'}</p>}
-              <div ref={taskListRef} className="dashboard-activity-list" style={{overflow:'auto',flex:1}}>
-                {shownTasks.slice(0,taskLimit).map(t=>(
-                  <div key={t.id} className="task-row" style={{paddingTop:isSmall?4:6,paddingBottom:isSmall?4:6}}>
-                    <button type="button" role="checkbox" aria-checked={!!t.done} aria-label={(t.done?'Desmarcar: ':'Concluir: ')+(t.text||'')} className={`task-check ${t.done?'done':''}`} onClick={()=>toggleTask(t.id)}/>
-                    <span style={{flex:1,fontSize:'.8rem',textDecoration:t.done?'line-through':'none',color:t.done?'var(--muted)':'var(--text)',lineHeight:1.35}}>{t.text}</span>
-                    <div style={{display:'flex',gap:3,flexShrink:0}}>
-                      {!liveNoteIds.has(String(t.noteId))&&<button onClick={()=>taskToNote(t)} title="Salvar como nota" aria-label={'Salvar como nota: '+(t.text||'')} className="btn btn-ghost" style={{padding:3}}><Icon name="file-plus" size={12}/></button>}
-                      {liveNoteIds.has(String(t.noteId))&&<button onClick={()=>onOpenNote?.({kind:'note',id:t.noteId})} title="Abrir nota" aria-label={'Abrir nota: '+(t.text||'')} className="btn btn-ghost" style={{padding:3,color:'var(--muted)'}}><Icon name="file-check" size={12}/></button>}
-                      <button onClick={()=>removeTask(t.id)} className="btn btn-ghost" style={{padding:3}} title="Remover atividade" aria-label={'Remover atividade: '+(t.text||'')}><Icon name="x" size={12}/></button>
-                    </div>
-                  </div>
-                ))}
-                {shownTasks.length>taskLimit&&<ListMoreSentinel key={taskLimit} onMore={moreTasks}/>}
-              </div>
-            </div>
+            ))}
+            {shownTasks.length>taskLimit&&<ListMoreSentinel key={taskLimit} onMore={moreTasks}/>}
           </div>
         </div>
       </div>
-
-      {/* - Inspirações Principais - */}
-      {!isMobile&&mentors.filter(m=>!m.deleted&&m.main).length>0&&(
-        <div className="dashboard-mentors" style={{marginTop:isSmall?8:12,flexShrink:0}}>
+    );
+    if(id==='mentors'){
+      const mainMentors=mentors.filter(m=>!m.deleted&&m.main);
+      if(isMobile||mainMentors.length===0)return null;
+      return(
+        <div key="mentors" className="dashboard-mentors" style={{marginTop:zone==='full'?(isSmall?8:12):0,flexShrink:0}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:isSmall?6:8}}>
             <span className="label label-section" style={{display:'flex',alignItems:'center',gap:5}}><Icon name="graduation-cap" size={11}/> Inspirações Principais</span>
             <button className="btn btn-outline" style={{padding:'3px 7px',fontSize:'.7rem'}} onClick={()=>setView('mentors')}>Ver todos <Icon name="arrow-right" size={10}/></button>
           </div>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:isSmall?7:10}}>
-            {mentors.filter(m=>!m.deleted&&m.main).slice(0,3).map(m=>{
+          <div style={{display:'grid',gridTemplateColumns:zone==='full'||zone==='top'?'repeat(3,1fr)':'1fr',gap:isSmall?7:10}}>
+            {mainMentors.slice(0,3).map(m=>{
               const firstImg=(m.photos||[]).find(Boolean);
               return(
               <div key={m.id} className="card" style={{padding:0,overflow:'hidden'}}>
-                {firstImg
+                {(zone==='full'||zone==='top')&&(firstImg
                   ?<Img className="dashboard-mentor-cover" src={firstImg} style={{width:'100%',height:isSmall?56:72,objectFit:'cover',display:'block'}}/>
                   :<div className="dashboard-mentor-cover" style={{width:'100%',height:isSmall?56:72,background:'linear-gradient(135deg,var(--bg) 0%,var(--border) 100%)',display:'flex',alignItems:'center',justifyContent:'center'}}>
                     <span style={{fontFamily:'var(--font-display)',fontSize:'1.6rem',fontWeight:300,color:'var(--border-2)'}}>{(m.name||'?').charAt(0)}</span>
                   </div>
-                }
+                )}
                 <div style={{padding:isSmall?'6px 10px':'8px 12px',display:'flex',alignItems:'center',gap:8}}>
                   <div style={{width:22,height:22,borderRadius:'50%',flexShrink:0,overflow:'hidden',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'var(--font-display)',fontSize:'.72rem',fontWeight:500,color:'var(--muted)'}}>
                     {m.photo?<Img src={m.photo} style={{width:'100%',height:'100%',objectFit:'cover'}}/>:m.name.charAt(0)}
@@ -10771,8 +10871,29 @@ const Dashboard=React.memo(({projects,notes,mentors,tasks,setTasks,setView,setNo
             })}
           </div>
         </div>
-      )}
+      );
+    }
+    return null;
+  };
 
+  const content=(
+    <div className="dashboard-shell fade-up" style={{maxWidth:shellMaxWidth,margin:'0 auto',width:'100%',boxSizing:'border-box',height:isMobile?'auto':'calc(100vh - 48px)',display:'flex',flexDirection:'column',overflow:'auto',gap:0}}>
+      {dZones.top.map(b=>renderDashBlock(b.id,'top',dZones.top.length))}
+      {(dZones.hasLeft||dZones.hasRight)&&(
+        <div className="dashboard-main-grid" style={{display:'grid',gridTemplateColumns:isMobile?'1fr':dZones.gridColumns,gap:isSmall?10:14,flex:1,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
+          {dZones.hasLeft&&(
+            <div className="dashboard-column dashboard-column-left" style={{display:'flex',flexDirection:'column',gap:isSmall?7:10,minWidth:0,overflow:isMobile?'visible':'hidden',paddingRight:isMobile?0:2}}>
+              {dZones.left.map(b=>renderDashBlock(b.id,'left',dZones.left.length))}
+            </div>
+          )}
+          {dZones.hasRight&&(
+            <div className="dashboard-column dashboard-column-right" style={{display:'flex',flexDirection:'column',gap:isSmall?7:10,minWidth:0,overflow:isMobile?'visible':'auto',paddingRight:isMobile?0:2}}>
+              {dZones.right.map(b=>renderDashBlock(b.id,'right',dZones.right.length))}
+            </div>
+          )}
+        </div>
+      )}
+      {dZones.full.map(b=>renderDashBlock(b.id,'full',dZones.full.length))}
     </div>
   );
   return <>{content}{showAllTasks&&<AllTasksModal tasks={tasks} initialFilter={taskFilter} onClose={()=>setShowAllTasks(false)} onToggle={toggleTask} onRemove={removeTask} onEdit={editTask} onClearDone={()=>setTasks(p=>p.filter(t=>!t.done))}/>}</>;
@@ -12024,6 +12145,8 @@ const bhDuplicateProject=p0=>{
 };
 // @bh-test-end dup
 const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,galleryPosts,setGalleryPosts,galleryFolders})=>{
+  const pLayout=React.useContext(AppearanceCtx)?.pageLayout?.projects||BH_PAGE_LAYOUT_DEFAULT.projects;
+  const projGridCols=isMobile?'1fr':(pLayout.columns==='auto'?'repeat(auto-fill,minmax(260px,1fr))':`repeat(${pLayout.columns||'3'},1fr)`);
   // Each project's price now (animatics may come from its linked Gallery posts).
   const budgetOf=useMemo(()=>{
     const m=new Map();
@@ -12128,7 +12251,7 @@ const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,gal
           </div>
           {isMobile&&!trash&&<button className="fab" onClick={onAdd} title="Novo projeto" aria-label="Novo projeto"><Icon name="plus" size={24}/></button>}
           {trash&&<TrashBanner label="Projetos" onExit={()=>setTrash(false)}/>}
-          {!trash&&(
+          {!trash&&pLayout.showFilters!==false&&(
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',background:'var(--surface)',border:'1px solid var(--border)',borderRadius:10,padding:'6px 16px 6px 6px',marginBottom:isMobile?12:16,flexWrap:isMobile?'wrap':'nowrap',gap:isMobile?8:0}}>
               <div style={{display:'flex',gap:4}}>
                 {[['all','Todos'],['work','Trabalho'],['personal','Pessoal'],['done','Concluídos']].map(([v,l])=>(
@@ -12136,7 +12259,7 @@ const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,gal
                 ))}
               </div>
               <div style={{display:'flex',alignItems:'center',gap:10}}>
-                {(()=>{
+                {pLayout.showReceivable!==false&&(()=>{
                   const open=projects.filter(p=>!p.deleted&&p.type==='work'&&!p.paid&&(budgetOf.get(String(p.id))||0)>0&&p.status!=='Cancelado');
                   const sum=open.reduce((s,p)=>s+(budgetOf.get(String(p.id))||0)*(unpaidShareOf.get(String(p.id))??1),0);
                   return sum>0?<span title={open.length+' projeto(s) com pagamento pendente'} style={{fontSize:'.74rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:5,whiteSpace:'nowrap'}}><Icon name="circle-dollar-sign" size={12}/>A receber: <strong style={{color:'var(--text)'}}>{fmtBRL(sum)}</strong></span>:null;
@@ -12150,7 +12273,7 @@ const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,gal
               </div>
             </div>
           )}
-          {!trash&&<ProjectsTimeline projects={visible} onOpen={onSelect} onUpdateTask={updateTimelineTask} isMobile={isMobile}/>}
+          {!trash&&pLayout.showTimeline!==false&&pLayout.timelinePosition!=='bottom'&&<ProjectsTimeline projects={visible} onOpen={onSelect} onUpdateTask={updateTimelineTask} isMobile={isMobile}/>}
           {isMobile&&!trash?(
             /* Mobile: compact list rows */
             <div className="card" style={{overflow:'hidden',borderRadius:12}}>
@@ -12174,7 +12297,7 @@ const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,gal
             </div>
           ):(
             /* Desktop: card grid (and trash on both) */
-            <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(3,1fr)',gap:isMobile?12:16}}>
+            <div style={{display:'grid',gridTemplateColumns:projGridCols,gap:isMobile?12:16}}>
             {visible.slice(0,listLimit).map(p=>(
               <div key={p.id} className="card" draggable={canDrag}
                 {...keyActivate(()=>onSelect(p),'Abrir projeto '+(p.title||''),!trash)}
@@ -12198,12 +12321,14 @@ const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,gal
                   </button>
                   </>
                 )}
+                {pLayout.showCovers!==false&&(
                 <div style={{height:140,position:'relative',backgroundColor:'var(--border)'}}>
                   <BgImg src={p.cover} style={{position:'absolute',inset:0,width:'100%',height:'100%',backgroundSize:'cover',backgroundPosition:'center'}}/>
                   <div style={{position:'absolute',top:10,right:10,background:'rgba(var(--paper),.9)',backdropFilter:'blur(4px)',borderRadius:5,padding:'3px 8px'}}>
                     <span style={{fontSize:'.65rem',fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em',color:'var(--muted)'}}>{p.type==='work'?'Trabalho':'Pessoal'}</span>
                   </div>
                 </div>
+                )}
                 <div style={{padding:'16px 18px',flex:1,display:'flex',flexDirection:'column',justifyContent:'space-between'}}>
                   <div>
                     <div style={{fontWeight:600,fontSize:'.92rem',marginBottom:3}}>{p.title}</div>
@@ -12242,6 +12367,7 @@ const ProjectsList=React.memo(({projects,setProjects,onSelect,onAdd,isMobile,gal
             {visible.length===0&&<div style={{gridColumn:'1/-1',textAlign:'center',padding:48,color:'var(--muted)',fontSize:'.9rem'}}>{trash?'Lixeira vazia.':'Nenhum projeto encontrado.'}</div>}
             </div>
           )}
+          {!trash&&pLayout.showTimeline!==false&&pLayout.timelinePosition==='bottom'&&<div style={{marginTop:16}}><ProjectsTimeline projects={visible} onOpen={onSelect} onUpdateTask={updateTimelineTask} isMobile={isMobile}/></div>}
         </div>
 
       </div>
@@ -19610,9 +19736,19 @@ const IconPickerModal=({title,current,defaultIcon,customIcons,onAddCustomIcon,on
 
 const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,syncStatus,syncDetail,syncNotice,onDismissNotice,onManualPush,onMigrateEntities,autoMigrate,onDiscardLocal,isMobile,onResetIdentity,ranksEnabled=true,onSetRanksEnabled,onRedistributeHours,onRepairHours,appearance,onUpdateAppearance,identity,onUpdateIdentity})=>{
   const pageTitle=useNavTitle('sync','Configurações');
-  const [activeTab,setActiveTab]=useState('appearance'); // 'appearance' | 'sync' | 'prefs'
+  const [activeTab,setActiveTab]=useState('appearance'); // 'appearance' | 'editor' | 'sync' | 'prefs'
+  const [editorPage,setEditorPage]=useState('dashboard'); // 'dashboard' | 'projects' | 'mentors' | 'studies' | 'sidebar'
   const [iconPickerFor,setIconPickerFor]=useState(null); // nav item id or null
   const appCfg=appearance||BH_APPEARANCE_DEFAULT;
+  const pageLayout=appCfg.pageLayout||BH_PAGE_LAYOUT_DEFAULT;
+  const updatePageLayout=updater=>{
+    if(!onUpdateAppearance)return;
+    onUpdateAppearance(prev=>{
+      const cur=prev.pageLayout||BH_PAGE_LAYOUT_DEFAULT;
+      const next=typeof updater==='function'?updater(cur):{...cur,...updater};
+      return {...prev,pageLayout:bhPageLayoutNormalize(next)};
+    });
+  };
   const resolvedTheme=bhResolveTheme(appCfg);
   const ACCENT_SWATCHES=[
     {label:'Padrão',val:''},
@@ -19968,6 +20104,7 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
         <div role="tablist" aria-label="Seções de configurações" style={{display:'inline-flex',gap:4,padding:4,borderRadius:10,background:'var(--surface)',border:'1px solid var(--border)',flexShrink:0,flexWrap:'wrap'}}>
           {[
             {id:'appearance',icon:'palette',label:'Aparência'},
+            {id:'editor',icon:'layout-grid',label:'Editor de Páginas'},
             {id:'sync',icon:'cloud',label:'Sincronização & Dados',dot:syncColor},
             {id:'prefs',icon:'sliders-horizontal',label:'Preferências'},
           ].map(tab=>{
@@ -20251,7 +20388,272 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
         </div>
       )}
 
-      {/* TAB 2: SINCRONIZAÇÃO & DADOS */}
+      {/* TAB 2: EDITOR DE PÁGINAS */}
+      {activeTab==='editor'&&(()=>{
+        const dCfg=pageLayout.dashboard;
+        const dZ=bhDashboardZones(dCfg.blocks,dCfg.split);
+        const pCfg=pageLayout.projects;
+        const mCfg=pageLayout.mentors;
+        const sCfg=pageLayout.studies;
+        const sbCfg=pageLayout.sidebar;
+        const hiddenSet=new Set(sbCfg.hidden||[]);
+        const setDash=patch=>updatePageLayout(cur=>({...cur,dashboard:{...cur.dashboard,...patch}}));
+        const toggleDashBlock=id=>setDash({blocks:dCfg.blocks.map(b=>b.id===id?{...b,visible:!b.visible}:b)});
+        const moveDashBlock=(id,dir)=>setDash({blocks:bhMoveBlock(dCfg.blocks,id,dir)});
+        const setDashZone=(id,zone)=>setDash({blocks:bhSetBlockZone(dCfg.blocks,id,zone)});
+        const toggleSidebarPage=id=>{
+          if(id==='dashboard'||id==='sync')return;
+          const next=hiddenSet.has(id)?(sbCfg.hidden||[]).filter(x=>x!==id):[...(sbCfg.hidden||[]),id];
+          updatePageLayout(cur=>({...cur,sidebar:{...cur.sidebar,hidden:next}}));
+        };
+        const renderZoneBox=(zoneId,title,zoneBlocks)=>(
+          <div style={{padding:'10px 12px',borderRadius:10,background:'var(--bg)',border:'1px dashed var(--border-2)',display:'flex',flexDirection:'column',gap:6,minHeight:62}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+              <span style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)'}}>{title}</span>
+              <span style={{fontSize:'.62rem',color:'var(--muted)'}}>{zoneBlocks.filter(b=>b.visible).length}/{zoneBlocks.length} ativos</span>
+            </div>
+            {zoneBlocks.length===0&&<div style={{fontSize:'.7rem',color:'var(--muted)',fontStyle:'italic',padding:'4px 0'}}>Nenhum bloco aqui — o espaço é redistribuído automaticamente.</div>}
+            {zoneBlocks.map((b,i)=>(
+              <div key={b.id} style={{display:'flex',alignItems:'center',gap:6,padding:'6px 8px',borderRadius:8,background:'var(--surface)',border:'1px solid '+(b.visible?'var(--border)':'transparent'),opacity:b.visible?1:.52}}>
+                <button type="button" className="btn btn-ghost" style={{padding:3}} title={b.visible?'Ocultar bloco':'Mostrar bloco'} aria-label={(b.visible?'Ocultar ':'Mostrar ')+b.label} onClick={()=>toggleDashBlock(b.id)}>
+                  <Icon name={b.visible?'eye':'eye-off'} size={13}/>
+                </button>
+                <span style={{flex:1,fontSize:'.76rem',fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',textDecoration:b.visible?'none':'line-through'}}>{b.label}</span>
+                <div style={{display:'flex',gap:2,flexShrink:0}}>
+                  <button type="button" className="btn btn-ghost" style={{padding:2}} disabled={i===0} title="Subir" onClick={()=>moveDashBlock(b.id,-1)}><Icon name="chevron-up" size={12}/></button>
+                  <button type="button" className="btn btn-ghost" style={{padding:2}} disabled={i===zoneBlocks.length-1} title="Descer" onClick={()=>moveDashBlock(b.id,1)}><Icon name="chevron-down" size={12}/></button>
+                </div>
+                <select aria-label={'Posição de '+b.label} value={b.zone} onChange={e=>setDashZone(b.id,e.target.value)}
+                  style={{fontSize:'.68rem',padding:'2px 5px',borderRadius:6,border:'1px solid var(--border)',background:'var(--bg)',color:'var(--text)',fontFamily:'var(--font-body)'}}>
+                  <option value="top">Topo</option>
+                  <option value="left">Esquerda</option>
+                  <option value="right">Direita</option>
+                  <option value="full">Rodapé</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        );
+        const pageTabs=[
+          {id:'dashboard',icon:'layout-dashboard',label:'Visão Geral',meta:`${dCfg.blocks.filter(b=>b.visible).length}/${dCfg.blocks.length} blocos`},
+          {id:'projects',icon:'folder-open',label:'Projetos',meta:`${pCfg.columns==='auto'?'Auto':pCfg.columns+' cols'}`},
+          {id:'mentors',icon:'graduation-cap',label:'Inspirações',meta:`${mCfg.columns} cols`},
+          {id:'studies',icon:'clapperboard',label:'Estudos',meta:`${sCfg.columns==='auto'?'Auto':sCfg.columns+' cols'}`},
+          {id:'sidebar',icon:'panel-left',label:'Menu Lateral',meta:`${NAV_ITEMS.length-hiddenSet.size}/${NAV_ITEMS.length} páginas`},
+        ];
+        return(
+          <div style={{flex:1,minHeight:0,display:'grid',gridTemplateColumns:isMobile?'1fr':'240px 1fr',gap:12,overflow:isMobile?'visible':'hidden'}}>
+            {/* Left selector */}
+            <div className="card" style={{padding:'13px 14px',display:'flex',flexDirection:'column',gap:6,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
+              <span className="label label-section" style={{marginBottom:2}}><StaveGlyph name="clef"/>Páginas</span>
+              <div style={{display:'flex',flexDirection:'column',gap:4,flex:1,minHeight:0,overflowY:isMobile?'visible':'auto'}}>
+                {pageTabs.map(pt=>{
+                  const on=editorPage===pt.id;
+                  return(
+                    <button key={pt.id} type="button" onClick={()=>setEditorPage(pt.id)}
+                      style={{
+                        display:'flex',alignItems:'center',gap:9,padding:'8px 10px',borderRadius:8,cursor:'pointer',textAlign:'left',
+                        border:'1px solid '+(on?'var(--text)':'transparent'),
+                        background:on?'var(--text)':'transparent',
+                        color:on?'var(--bg)':'var(--text)',
+                        fontFamily:'var(--font-body)',transition:'all .12s',
+                      }}>
+                      <Icon name={pt.icon} size={15}/>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{fontSize:'.8rem',fontWeight:600}}>{pt.label}</div>
+                        <div style={{fontSize:'.64rem',opacity:.75}}>{pt.meta}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" className="btn btn-outline" style={{justifyContent:'center',fontSize:'.74rem',padding:'6px 10px'}}
+                onClick={async()=>{
+                  if(!await bhConfirm({title:'Restaurar layouts padrão',confirmLabel:'Restaurar',message:'Voltar a organização e visibilidade de todas as páginas para o padrão?'}))return;
+                  updatePageLayout(BH_PAGE_LAYOUT_DEFAULT);
+                  showStatus('ok','✓ Layouts restaurados para o padrão.');
+                }}>
+                <Icon name="rotate-ccw" size={12}/> Restaurar layouts
+              </button>
+            </div>
+
+            {/* Right editor pane */}
+            <div className="card" style={{padding:'14px 16px',display:'flex',flexDirection:'column',gap:10,minHeight:0,overflowY:isMobile?'visible':'auto'}}>
+              {editorPage==='dashboard'&&(
+                <>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+                    <span className="label label-section"><StaveGlyph name="half"/>Visão Geral · Blocos & Espaço</span>
+                    <div style={{fontSize:'.7rem',color:'var(--ok-fg)',background:'var(--ok-bg)',border:'1px solid var(--ok-line)',borderRadius:999,padding:'2px 9px'}}>
+                      {dZ.hasLeft&&dZ.hasRight?`2 colunas (${dCfg.split.replace('-',' / ')})`:(dZ.hasLeft||dZ.hasRight?'1 coluna expandida (100% automático)':'Apenas blocos de largura total')}
+                    </div>
+                  </div>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr 1fr',gap:10}}>
+                    <div>
+                      <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Largura da página</div>
+                      <div style={{display:'flex',gap:3,padding:2,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        {[['960','Padrão'],['1200','Ampla'],['full','Tela cheia']].map(([k,l])=>(
+                          <button key={k} type="button" onClick={()=>setDash({maxWidth:k})}
+                            style={{flex:1,padding:'4px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.7rem',fontWeight:dCfg.maxWidth===k?600:400,background:dCfg.maxWidth===k?'var(--text)':'transparent',color:dCfg.maxWidth===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Proporção das colunas</div>
+                      <div style={{display:'flex',gap:3,padding:2,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        {[['50-50','50 / 50'],['60-40','Esq maior'],['40-60','Dir maior']].map(([k,l])=>(
+                          <button key={k} type="button" onClick={()=>setDash({split:k})}
+                            style={{flex:1,padding:'4px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.7rem',fontWeight:dCfg.split===k?600:400,background:dCfg.split===k?'var(--text)':'transparent',color:dCfg.split===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <label style={{display:'flex',flexDirection:'column',gap:3}}>
+                      <span style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)'}}>Nome na saudação</span>
+                      <input className="input-box" style={{padding:'4px 8px',fontSize:'.78rem'}} value={dCfg.greetingName||''} placeholder="Artista"
+                        onChange={e=>setDash({greetingName:e.target.value})}/>
+                    </label>
+                  </div>
+                  {renderZoneBox('top','Topo (largura total)',dCfg.blocks.filter(b=>b.zone==='top'))}
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:10}}>
+                    {renderZoneBox('left','Coluna Esquerda',dCfg.blocks.filter(b=>b.zone==='left'))}
+                    {renderZoneBox('right','Coluna Direita',dCfg.blocks.filter(b=>b.zone==='right'))}
+                  </div>
+                  {renderZoneBox('full','Rodapé (largura total)',dCfg.blocks.filter(b=>b.zone==='full'))}
+                </>
+              )}
+
+              {editorPage==='projects'&&(
+                <>
+                  <span className="label label-section"><StaveGlyph name="half"/>Projetos · Organização & Elementos</span>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:10}}>
+                    <div>
+                      <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Colunas no desktop</div>
+                      <div style={{display:'flex',gap:4,padding:3,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        {[['2','2 cols'],['3','3 cols'],['4','4 cols'],['auto','Auto']].map(([k,l])=>(
+                          <button key={k} type="button" onClick={()=>updatePageLayout(cur=>({...cur,projects:{...cur.projects,columns:k}}))}
+                            style={{flex:1,padding:'5px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.74rem',fontWeight:pCfg.columns===k?600:400,background:pCfg.columns===k?'var(--text)':'transparent',color:pCfg.columns===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Posição da Timeline</div>
+                      <div style={{display:'flex',gap:4,padding:3,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        {[['top','Acima dos cards'],['bottom','Abaixo dos cards']].map(([k,l])=>(
+                          <button key={k} type="button" onClick={()=>updatePageLayout(cur=>({...cur,projects:{...cur.projects,timelinePosition:k}}))}
+                            style={{flex:1,padding:'5px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.74rem',fontWeight:pCfg.timelinePosition===k?600:400,background:pCfg.timelinePosition===k?'var(--text)':'transparent',color:pCfg.timelinePosition===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:8}}>
+                    {[
+                      ['showTimeline','Timeline de projetos','Mostra a linha do tempo com prazos e tarefas'],
+                      ['showFilters','Barra de filtros e ordenação','Abas Todos/Trabalho/Pessoal e seletor de ordem'],
+                      ['showReceivable','Resumo "A receber"','Exibe o valor pendente no topo (útil ocultar ao compartilhar tela)'],
+                      ['showCovers','Capas nos cards','Desativar deixa os cards mais compactos'],
+                    ].map(([k,t,d])=>(
+                      <div key={k} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'10px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        <div><div style={{fontSize:'.8rem',fontWeight:600}}>{t}</div><div style={{fontSize:'.68rem',color:'var(--muted)'}}>{d}</div></div>
+                        <BhSwitch checked={pCfg[k]!==false} onChange={v=>updatePageLayout(cur=>({...cur,projects:{...cur.projects,[k]:v}}))} label={t}/>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {editorPage==='mentors'&&(
+                <>
+                  <span className="label label-section"><StaveGlyph name="half"/>Inspirações · Organização & Elementos</span>
+                  <div>
+                    <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Colunas no desktop</div>
+                    <div style={{display:'flex',gap:4,padding:3,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)',maxWidth:320}}>
+                      {[['2','2 cols'],['3','3 cols'],['4','4 cols']].map(([k,l])=>(
+                        <button key={k} type="button" onClick={()=>updatePageLayout(cur=>({...cur,mentors:{...cur.mentors,columns:k}}))}
+                          style={{flex:1,padding:'5px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.74rem',fontWeight:mCfg.columns===k?600:400,background:mCfg.columns===k?'var(--text)':'transparent',color:mCfg.columns===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:8}}>
+                    {[
+                      ['showSearch','Barra de busca e ordenação','Busca rápida e seletor de ordem'],
+                      ['showFilters','Filtros de tipo e estúdio','Chips de Artista/Estúdio e abas por estúdio'],
+                      ['showCovers','Faixa de referências nos cards','Desativar mostra apenas nome, área e notas'],
+                    ].map(([k,t,d])=>(
+                      <div key={k} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'10px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        <div><div style={{fontSize:'.8rem',fontWeight:600}}>{t}</div><div style={{fontSize:'.68rem',color:'var(--muted)'}}>{d}</div></div>
+                        <BhSwitch checked={mCfg[k]!==false} onChange={v=>updatePageLayout(cur=>({...cur,mentors:{...cur.mentors,[k]:v}}))} label={t}/>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {editorPage==='studies'&&(
+                <>
+                  <span className="label label-section"><StaveGlyph name="half"/>Estudos · Organização & Elementos</span>
+                  <div>
+                    <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Colunas no desktop</div>
+                    <div style={{display:'flex',gap:4,padding:3,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)',maxWidth:360}}>
+                      {[['2','2 cols'],['3','3 cols'],['4','4 cols'],['auto','Auto']].map(([k,l])=>(
+                        <button key={k} type="button" onClick={()=>updatePageLayout(cur=>({...cur,studies:{...cur.studies,columns:k}}))}
+                          style={{flex:1,padding:'5px',borderRadius:6,border:'none',cursor:'pointer',fontFamily:'var(--font-body)',fontSize:'.74rem',fontWeight:sCfg.columns===k?600:400,background:sCfg.columns===k?'var(--text)':'transparent',color:sCfg.columns===k?'var(--bg)':'var(--muted)'}}>{l}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:8}}>
+                    {[
+                      ['showSearch','Barra de busca e ordenação','Busca rápida por obra, estúdio ou análise'],
+                      ['showFilters','Abas de tipo de obra','Filme, Série, Animação, Curta, etc.'],
+                      ['showCovers','Faixa de referências nos cards','Desativar mostra apenas texto e créditos'],
+                    ].map(([k,t,d])=>(
+                      <div key={k} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'10px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                        <div><div style={{fontSize:'.8rem',fontWeight:600}}>{t}</div><div style={{fontSize:'.68rem',color:'var(--muted)'}}>{d}</div></div>
+                        <BhSwitch checked={sCfg[k]!==false} onChange={v=>updatePageLayout(cur=>({...cur,studies:{...cur.studies,[k]:v}}))} label={t}/>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {editorPage==='sidebar'&&(
+                <>
+                  <span className="label label-section"><StaveGlyph name="half"/>Menu Lateral · Seções Visíveis</span>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr',gap:8}}>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'9px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                      <div><div style={{fontSize:'.78rem',fontWeight:600}}>Botão Buscar ({BH_MOD_LABEL}+K)</div><div style={{fontSize:'.66rem',color:'var(--muted)'}}>O atalho de teclado continua funcionando</div></div>
+                      <BhSwitch checked={sbCfg.showSearch!==false} onChange={v=>updatePageLayout(cur=>({...cur,sidebar:{...cur.sidebar,showSearch:v}}))} label="Mostrar buscar"/>
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'9px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)'}}>
+                      <div><div style={{fontSize:'.78rem',fontWeight:600}}>Atalho "Em andamento"</div><div style={{fontSize:'.66rem',color:'var(--muted)'}}>Lista rápida de projetos ativos acima do menu</div></div>
+                      <BhSwitch checked={sbCfg.showActiveProjects!==false} onChange={v=>updatePageLayout(cur=>({...cur,sidebar:{...cur.sidebar,showActiveProjects:v}}))} label="Mostrar em andamento"/>
+                    </div>
+                  </div>
+                  <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginTop:2}}>Páginas exibidas no menu (para reordenar, use "Reorganizar menu" na barra lateral)</div>
+                  <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'1fr 1fr 1fr',gap:7}}>
+                    {NAV_ITEMS.map(item=>{
+                      const locked=item.id==='dashboard'||item.id==='sync';
+                      const visible=!hiddenSet.has(item.id);
+                      const over=appCfg.navCustom?.[item.id]||{};
+                      return(
+                        <div key={item.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,padding:'8px 10px',borderRadius:9,background:'var(--bg)',border:'1px solid var(--border)',opacity:visible?1:.58}}>
+                          <div style={{display:'flex',alignItems:'center',gap:7,minWidth:0}}>
+                            <Icon name={over.icon||item.icon} size={14}/>
+                            <span style={{fontSize:'.78rem',fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{over.label||item.label}</span>
+                          </div>
+                          {locked
+                            ?<span style={{fontSize:'.62rem',color:'var(--muted)'}}>Fixo</span>
+                            :<BhSwitch checked={visible} onChange={()=>toggleSidebarPage(item.id)} label={'Mostrar '+(over.label||item.label)}/>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* TAB 3: SINCRONIZAÇÃO & DADOS */}
       {activeTab==='sync'&&(
         <div style={{
           flex:1,minHeight:0,
@@ -20708,6 +21110,7 @@ const MentorModal=({mentor,onClose,onSave,onDelete})=>{
 };
 
 const MentorsHub=React.memo(({mentors,setMentors,isMobile})=>{
+  const mLayout=React.useContext(AppearanceCtx)?.pageLayout?.mentors||BH_PAGE_LAYOUT_DEFAULT.mentors;
   const [selected,setSelected]=useState(null);
   // Opened from the command palette (bhOpenItem).
   useEffect(()=>{
@@ -20849,7 +21252,7 @@ const MentorsHub=React.memo(({mentors,setMentors,isMobile})=>{
           ))}
         </div>
       </>}
-      {!trash&&mentors.filter(m=>!m.deleted).length>0&&(
+      {!trash&&mLayout.showSearch!==false&&mentors.filter(m=>!m.deleted).length>0&&(
         <div className="search-sort" style={{position:'relative',marginBottom:16}}>
           <Icon name="search" size={14} style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',color:'var(--muted)',pointerEvents:'none'}}/>
           <input className="input-box" value={search} onChange={e=>setSearch(e.target.value)}
@@ -20861,7 +21264,7 @@ const MentorsHub=React.memo(({mentors,setMentors,isMobile})=>{
         </div>
       )}
       {/* Type filter */}
-      {!trash&&mentors.some(m=>!m.deleted&&m.kind)&&(
+      {!trash&&mLayout.showFilters!==false&&mentors.some(m=>!m.deleted&&m.kind)&&(
         <div style={{display:'flex',gap:6,marginBottom:12,flexWrap:'wrap'}}>
           {[['all','Todos'],['studio','Estúdios'],['artist','Artistas'],['none','Sem tipo']].map(([k,l])=>(
             <button key={k} onClick={()=>setActiveKind(k)} aria-pressed={activeKind===k}
@@ -20870,7 +21273,7 @@ const MentorsHub=React.memo(({mentors,setMentors,isMobile})=>{
         </div>
       )}
       {/* Studio filter */}
-      {!trash&&studios.length>0&&(
+      {!trash&&mLayout.showFilters!==false&&studios.length>0&&(
         <div style={{display:'flex',borderBottom:'1px solid var(--border)',marginBottom:20,gap:0,overflowX:'auto'}}>
           <button onClick={()=>setActiveStudio('all')} className="tab-btn"
             style={{color:activeStudio==='all'?'var(--text)':'var(--muted)',borderBottom:activeStudio==='all'?'2px solid var(--text)':'2px solid transparent',whiteSpace:'nowrap'}}>
@@ -20919,20 +21322,20 @@ const MentorsHub=React.memo(({mentors,setMentors,isMobile})=>{
           {visible.length===0&&<div style={{textAlign:'center',padding:40,color:'var(--muted)'}}>Nenhuma inspiração.</div>}
         </div>
       ):(
-        <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:14}}>
+        <div style={{display:'grid',gridTemplateColumns:`repeat(${mLayout.columns||'3'},1fr)`,gap:14}}>
         {visible.slice(0,listLimit).map((m,idx)=>{
           const photos=(m.photos||[]).filter(Boolean);
           return(
             <div key={m.id} {...dp(m.id)} style={{padding:0,overflow:'hidden',cursor:'pointer',position:'relative'}} onClick={()=>setSelected(m)} {...keyActivate(()=>setSelected(m),'Abrir inspiração '+(m.name||''))}>
               <span className="drag-handle" style={{position:'absolute',top:8,right:8,color:'white',lineHeight:0,zIndex:5,filter:'drop-shadow(0 1px 2px rgba(0,0,0,.4))'}}><Icon name="grip-vertical" size={13}/></span>
-              {photos.length>0
+              {mLayout.showCovers!==false&&(photos.length>0
                 ?<div style={{height:90,display:'grid',gridTemplateColumns:'repeat('+Math.min(photos.length,4)+',1fr)',gap:1,background:'var(--border)'}}>
                     {photos.slice(0,4).map((img,i,list)=><Img key={imgKey(img,i,list)} src={img} style={{width:'100%',height:90,objectFit:'cover',display:'block'}}/>)}
                   </div>
                 :<div style={{height:90,background:'linear-gradient(135deg,var(--bg) 0%,var(--border) 100%)',display:'flex',alignItems:'center',justifyContent:'center'}}>
                     <span style={{fontFamily:'var(--font-display)',fontSize:'2.8rem',fontWeight:300,color:'var(--border-2)'}}>{(m.name||'?').charAt(0)}</span>
                   </div>
-              }
+              )}
               <div style={{padding:'14px 16px'}}>
                 <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
                   {m.photo
@@ -21090,6 +21493,8 @@ const StudyModal=({study,onClose,onSave,onDelete})=>{
   , document.body);
 };
 const StudiesHub=React.memo(({studies,setStudies,isMobile})=>{
+  const sLayout=React.useContext(AppearanceCtx)?.pageLayout?.studies||BH_PAGE_LAYOUT_DEFAULT.studies;
+  const studyGridCols=isMobile?'1fr':(sLayout.columns==='auto'?'repeat(auto-fill,minmax(260px,1fr))':`repeat(${sLayout.columns||'3'},1fr)`);
   const [selected,setSelected]=useState(null);
   const [search,setSearch]=useState('');
   const [kind,setKind]=useState('all');
@@ -21141,7 +21546,7 @@ const StudiesHub=React.memo(({studies,setStudies,isMobile})=>{
           ))}
         </div>
       </>}
-      {!trash&&liveCount>0&&(
+      {!trash&&sLayout.showSearch!==false&&liveCount>0&&(
         <div className="search-sort" style={{position:'relative',marginBottom:12}}>
           <Icon name="search" size={14} style={{position:'absolute',left:12,top:'50%',transform:'translateY(-50%)',color:'var(--muted)',pointerEvents:'none'}}/>
           <input className="input-box" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar estudos..." aria-label="Buscar estudos" style={{paddingLeft:36,paddingRight:150}}/>
@@ -21150,7 +21555,7 @@ const StudiesHub=React.memo(({studies,setStudies,isMobile})=>{
           </select>
         </div>
       )}
-      {!trash&&kindsUsed.length>1&&(
+      {!trash&&sLayout.showFilters!==false&&kindsUsed.length>1&&(
         <div style={{display:'flex',borderBottom:'1px solid var(--border)',marginBottom:16,overflowX:'auto'}}>
           {['all',...kindsUsed].map(k=>(
             <button key={k} onClick={()=>setKind(k)} className="tab-btn" style={{color:kind===k?'var(--text)':'var(--muted)',borderBottom:kind===k?'2px solid var(--text)':'2px solid transparent',whiteSpace:'nowrap'}}>{k==='all'?'Todos':k}</button>
@@ -21165,16 +21570,16 @@ const StudiesHub=React.memo(({studies,setStudies,isMobile})=>{
       )}
       {!trash&&liveCount>0&&visible.length===0&&<div style={{textAlign:'center',padding:40,color:'var(--muted)'}}>Nenhum estudo encontrado.</div>}
       {!trash&&visible.length>0&&(
-        <div style={{display:'grid',gridTemplateColumns:isMobile?'1fr':'repeat(auto-fill,minmax(260px,1fr))',gap:14}}>
+        <div style={{display:'grid',gridTemplateColumns:studyGridCols,gap:14}}>
           {visible.slice(0,listLimit).map(s=>{
             const refs=(s.refs||[]).filter(Boolean);
             return(
               <div key={s.id} className="card card-click" style={{padding:0,overflow:'hidden',cursor:'pointer'}} onClick={()=>setSelected(s)} {...keyActivate(()=>setSelected(s),'Abrir estudo '+(s.title||''))}>
-                {refs.length>0
+                {sLayout.showCovers!==false&&(refs.length>0
                   ?<div style={{height:90,display:'grid',gridTemplateColumns:'repeat('+Math.min(refs.length,4)+',1fr)',gap:1,background:'var(--border)'}}>
                     {refs.slice(0,4).map((img,i,list)=><Img key={imgKey(img,i,list)} src={img} style={{width:'100%',height:90,objectFit:'cover',display:'block'}}/>)}
                   </div>
-                  :<div style={{height:90,background:'linear-gradient(135deg,var(--bg) 0%,var(--border) 100%)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--border-2)'}}><Icon name="clapperboard" size={30}/></div>}
+                  :<div style={{height:90,background:'linear-gradient(135deg,var(--bg) 0%,var(--border) 100%)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--border-2)'}}><Icon name="clapperboard" size={30}/></div>)}
                 <div style={{padding:'14px 16px'}}>
                   <div style={{fontWeight:600,fontSize:'.9rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{s.title||'Sem título'}</div>
                   <div style={{fontSize:'.73rem',color:'var(--muted)',marginTop:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{[s.kind,s.studio,s.year].filter(Boolean).join(' · ')}</div>

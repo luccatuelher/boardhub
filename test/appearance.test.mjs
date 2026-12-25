@@ -9,8 +9,14 @@ const {
   BH_MOTIFS,
   BH_UI_STYLES,
   BH_VIBE_PRESETS,
+  BH_DASHBOARD_BLOCKS,
+  BH_PAGE_LAYOUT_DEFAULT,
   BH_APPEARANCE_DEFAULT,
   bhSanitizeSvgIcon,
+  bhPageLayoutNormalize,
+  bhDashboardZones,
+  bhMoveBlock,
+  bhSetBlockZone,
   bhAppearanceNormalize,
   bhResolveTheme,
   bhGoogleFontsHref,
@@ -133,4 +139,55 @@ test('mergeNavItems applies custom label and icon without mutating defaults', ()
     { id: 'sync', icon: 'settings', label: 'Ajustes' },
   ]);
   assert.equal(base[0].label, 'Projetos');
+});
+
+test('pageLayoutNormalize preserves valid settings and protects locked sidebar pages', () => {
+  const out = bhPageLayoutNormalize({
+    sidebar: { hidden: ['dashboard', 'sync', 'social', 'social'], showSearch: false },
+    dashboard: {
+      maxWidth: '1200',
+      split: '60-40',
+      greetingName: '  Lucca  ',
+      blocks: [
+        { id: 'pomodoro', zone: 'left', visible: true },
+        { id: 'unknown', zone: 'left', visible: true },
+      ],
+    },
+    projects: { columns: '4', showReceivable: false, timelinePosition: 'bottom' },
+  });
+  assert.deepEqual(out.sidebar.hidden, ['social']);
+  assert.equal(out.sidebar.showSearch, false);
+  assert.equal(out.dashboard.maxWidth, '1200');
+  assert.equal(out.dashboard.split, '60-40');
+  assert.equal(out.dashboard.greetingName, 'Lucca');
+  assert.equal(out.dashboard.blocks.length, BH_DASHBOARD_BLOCKS.length);
+  assert.equal(out.dashboard.blocks[0].id, 'pomodoro');
+  assert.equal(out.dashboard.blocks[0].zone, 'left');
+  assert.equal(out.projects.columns, '4');
+  assert.equal(out.projects.showReceivable, false);
+  assert.equal(out.projects.timelinePosition, 'bottom');
+});
+
+test('dashboardZones collapses to single full-width column when one side is empty', () => {
+  const both = bhDashboardZones(BH_PAGE_LAYOUT_DEFAULT.dashboard.blocks, '60-40');
+  assert.equal(both.gridColumns, '1.35fr 1fr');
+  const onlyLeft = BH_PAGE_LAYOUT_DEFAULT.dashboard.blocks.map(b =>
+    b.zone === 'right' ? { ...b, visible: false } : b,
+  );
+  const z = bhDashboardZones(onlyLeft, '60-40');
+  assert.equal(z.hasLeft, true);
+  assert.equal(z.hasRight, false);
+  assert.equal(z.gridColumns, '1fr');
+});
+
+test('moveBlock and setBlockZone reorder within zone and reassign zones without mutating', () => {
+  const base = BH_PAGE_LAYOUT_DEFAULT.dashboard.blocks;
+  const moved = bhMoveBlock(base, 'notes', -1);
+  const leftIds = moved.filter(b => b.zone === 'left').map(b => b.id);
+  assert.deepEqual(leftIds, ['notes', 'projects']);
+  assert.deepEqual(base.filter(b => b.zone === 'left').map(b => b.id), ['projects', 'notes']);
+
+  const rezoned = bhSetBlockZone(moved, 'pomodoro', 'left');
+  assert.equal(rezoned.find(b => b.id === 'pomodoro').zone, 'left');
+  assert.equal(moved.find(b => b.id === 'pomodoro').zone, 'right');
 });
