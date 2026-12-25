@@ -79,7 +79,10 @@ try{
   if(_bhApp.bodyFont)_bhRoot.style.setProperty('--font-body',_bhApp.bodyFont);
   if(_bhApp.accent)_bhRoot.style.setProperty('--accent',_bhApp.accent);
   if(_bhApp.iconStroke)_bhRoot.style.setProperty('--icon-stroke',String(_bhApp.iconStroke));
-  if(_bhApp.showStave===false)_bhRoot.setAttribute('data-no-stave','1');
+  var _bhMotif=_bhApp.motif||(_bhApp.showStave===false?'nenhum':'partitura');
+  _bhRoot.setAttribute('data-motif',_bhMotif);
+  if(_bhMotif==='nenhum')_bhRoot.setAttribute('data-no-stave','1');
+  if(_bhApp.uiStyle&&_bhApp.uiStyle!=='editorial')_bhRoot.setAttribute('data-ui-style',_bhApp.uiStyle);
   if(_bhApp.fontScale==='sm')_bhRoot.style.fontSize='14.5px';
   else if(_bhApp.fontScale==='lg')_bhRoot.style.fontSize='17px';
   if(_bhApp.googleFontsHref){var _l=document.createElement('link');_l.rel='stylesheet';_l.href=_bhApp.googleFontsHref;document.head.appendChild(_l);}
@@ -250,7 +253,7 @@ main>.fade-up.ideas-view{content-visibility:visible!important;contain:none!impor
 img{max-width:100%;display:block;}
 body{font-family:var(--font-body);background:var(--bg);color:var(--text);margin:0;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
 h1,h2,h3,.serif{font-family:var(--font-display);}
-:root[data-no-stave="1"] .stave-title::before,:root[data-no-stave="1"] .stave-deco{display:none!important;}
+:root[data-no-stave="1"] .stave-title::before,:root[data-no-stave="1"] .stave-deco,:root[data-motif="nenhum"] .stave-title::before,:root[data-motif="nenhum"] .stave-deco{display:none!important;}
 /* M4.4 — Kimi-style: a faint FIVE-LINE STAFF behind the big display headings.
    Drawn as a repeating gradient in the ink CHANNEL, so it flips with the theme
    like every other wash (M3.1). isolation:isolate makes the pseudo's z-index:-1
@@ -260,6 +263,22 @@ h1,h2,h3,.serif{font-family:var(--font-display);}
    serif marks (tempo/dynamics names) that share the .serif class. */
 .stave-title{position:relative;isolation:isolate;flex:1 1 auto;min-width:0;margin:0;}
 .stave-title::before{content:'';position:absolute;left:0;right:0;top:50%;height:25px;transform:translateY(-50%);z-index:-1;pointer-events:none;background:repeating-linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 6px);}
+:root[data-motif="estrelas"] .stave-title::before{height:1px;background:linear-gradient(to right,transparent,var(--stave) 10%,var(--stave) 86%,transparent);}
+:root[data-motif="cinema"] .stave-title::before{height:21px;background:linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 20px,var(--stave) 20px 21px);}
+:root[data-motif="botanico"] .stave-title::before{height:7px;background:linear-gradient(to bottom,var(--stave) 0 1px,transparent 1px 6px,var(--stave) 6px 7px);}
+/* UI Style variants */
+:root[data-ui-style="celestial"] .card{border-radius:18px;box-shadow:0 2px 18px rgba(var(--ink),.035);}
+:root[data-ui-style="celestial"] .btn,:root[data-ui-style="celestial"] .nav-item{border-radius:999px;}
+:root[data-ui-style="celestial"] .input-box{border-radius:12px;}
+:root[data-ui-style="celestial"] .modal{border-radius:22px;}
+:root[data-ui-style="studio"] .card{border-radius:4px;box-shadow:none;}
+:root[data-ui-style="studio"] .card:hover{box-shadow:none;border-color:var(--text);}
+:root[data-ui-style="studio"] .btn,:root[data-ui-style="studio"] .nav-item,:root[data-ui-style="studio"] .input-box,:root[data-ui-style="studio"] .modal{border-radius:4px;}
+:root[data-ui-style="brutal"] .card{border-radius:3px;border:1.5px solid var(--text);box-shadow:2.5px 2.5px 0 rgba(var(--ink),.16);}
+:root[data-ui-style="brutal"] .card:hover{box-shadow:3.5px 3.5px 0 rgba(var(--ink),.26);border-color:var(--text);}
+:root[data-ui-style="brutal"] .btn,:root[data-ui-style="brutal"] .nav-item,:root[data-ui-style="brutal"] .input-box{border-radius:3px;}
+:root[data-ui-style="brutal"] .btn-outline,:root[data-ui-style="brutal"] .input-box{border-width:1.5px;}
+:root[data-ui-style="brutal"] .modal{border-radius:4px;border:1.5px solid var(--text);box-shadow:5px 5px 0 rgba(var(--ink),.22);}
 ::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:10px;}::-webkit-scrollbar-thumb:hover{background:var(--muted);}
 /* Scrollbars show only while the pointer is over the scrolling area. The track
    keeps its width, so nothing shifts when the thumb appears. Touch screens have
@@ -1292,6 +1311,26 @@ const BH_ICON_CHOICES=[
   'cog','refresh-cw','cloud','calendar','clock','target','check-square','list-checks',
   'music','camera','eye','bookmark','archive','box','kanban','feather',
 ];
+const BH_MOTIFS=[
+  {id:'partitura',name:'Partitura',desc:'Pauta musical e notas'},
+  {id:'estrelas', name:'Estrelas', desc:'Brilhos e constelações'},
+  {id:'cinema',   name:'Cinema',   desc:'Quadros e keyframes'},
+  {id:'botanico', name:'Botânico', desc:'Folhas e traço fino'},
+  {id:'nenhum',   name:'Limpo',    desc:'Sem ornamentos'},
+];
+const BH_UI_STYLES=[
+  {id:'editorial',name:'Editorial',desc:'Clássico equilibrado'},
+  {id:'celestial',name:'Celestial',desc:'Pílulas e curvas suaves'},
+  {id:'studio',   name:'Estúdio',  desc:'Cantos retos e técnico'},
+  {id:'brutal',   name:'Zine',     desc:'Bordas marcadas e contraste'},
+];
+const BH_VIBE_PRESETS=[
+  {id:'constelacao',name:'Constelação',desc:'Escuro + Estrelas',patch:{themeMode:'abismo',darkTheme:'abismo',motif:'estrelas',uiStyle:'celestial',displayFont:'fraunces',bodyFont:'dmsans',accent:'#6BA3BE',iconStroke:1.25}},
+  {id:'estrelas-papel',name:'Estrelas no Papel',desc:'Claro + Estrelas',patch:{themeMode:'mattinata',lightTheme:'mattinata',motif:'estrelas',uiStyle:'celestial',displayFont:'playfair',bodyFont:'alegreya',accent:'#4A3728',iconStroke:1.25}},
+  {id:'partitura',name:'Partitura Clássica',desc:'Padrão original',patch:{themeMode:'mattinata',lightTheme:'mattinata',motif:'partitura',uiStyle:'editorial',displayFont:'cormorant',bodyFont:'alegreya',accent:'',iconStroke:1.25}},
+  {id:'storyboard',name:'Estúdio Pro',desc:'Grafite + Cinema',patch:{themeMode:'grafite',darkTheme:'grafite',motif:'cinema',uiStyle:'studio',displayFont:'space',bodyFont:'inter',accent:'#8AA4C8',iconStroke:1.65}},
+  {id:'zine',name:'Zine Botânico',desc:'Sálvia + Alto contraste',patch:{themeMode:'botanica',lightTheme:'botanica',motif:'botanico',uiStyle:'brutal',displayFont:'newsreader',bodyFont:'ibmplex',accent:'#2F5D4A',iconStroke:1.65}},
+];
 const BH_APPEARANCE_DEFAULT={
   themeMode:'mattinata',
   lightTheme:'mattinata',
@@ -1301,8 +1340,22 @@ const BH_APPEARANCE_DEFAULT={
   accent:'',
   fontScale:'md',
   iconStroke:1.25,
+  motif:'partitura',
+  uiStyle:'editorial',
   showStave:true,
+  customIcons:[],
   navCustom:{},
+};
+const bhSanitizeSvgIcon=(svgText)=>{
+  if(typeof svgText!=='string')return '';
+  const cleaned=svgText
+    .replace(/<script[\s\S]*?<\/script>/gi,'')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,'')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,'')
+    .replace(/javascript\s*:/gi,'');
+  const m=cleaned.match(/<svg[\s\S]*?<\/svg>/i);
+  if(!m||m[0].length>20000)return '';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(m[0]);
 };
 const bhAppearanceNormalize=(raw)=>{
   const src=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
@@ -1314,18 +1367,33 @@ const bhAppearanceNormalize=(raw)=>{
   const accent=typeof src.accent==='string'&&/^#[0-9a-fA-F]{6}$/.test(src.accent.trim())?src.accent.trim():'';
   const fontScale=src.fontScale==='sm'||src.fontScale==='lg'?src.fontScale:'md';
   const iconStroke=[1.25,1.65,2].includes(Number(src.iconStroke))?Number(src.iconStroke):1.25;
-  const showStave=src.showStave!==false;
+  const motif=BH_MOTIFS.some(m=>m.id===src.motif)?src.motif:(src.showStave===false?'nenhum':'partitura');
+  const uiStyle=BH_UI_STYLES.some(u=>u.id===src.uiStyle)?src.uiStyle:'editorial';
+  const showStave=motif!=='nenhum';
+  const customIcons=[];
+  const seenIcons=new Set();
+  if(Array.isArray(src.customIcons)){
+    for(const item of src.customIcons){
+      if(!item||typeof item!=='object')continue;
+      const id=typeof item.id==='string'&&/^[a-zA-Z0-9_-]{1,32}$/.test(item.id)?item.id:'';
+      const url=typeof item.src==='string'&&/^data:image\/(png|webp|jpeg|svg\+xml);/i.test(item.src)&&item.src.length<=28000?item.src:'';
+      if(!id||!url||seenIcons.has(id))continue;
+      seenIcons.add(id);
+      customIcons.push({id,name:typeof item.name==='string'&&item.name.trim()?item.name.trim().slice(0,24):'Ícone',src:url,mono:item.mono!==false});
+      if(customIcons.length>=24)break;
+    }
+  }
   const navCustom={};
   if(src.navCustom&&typeof src.navCustom==='object'&&!Array.isArray(src.navCustom)){
     for(const [k,v] of Object.entries(src.navCustom)){
       if(!v||typeof v!=='object')continue;
       const entry={};
       if(typeof v.label==='string'&&v.label.trim())entry.label=v.label.trim().slice(0,28);
-      if(typeof v.icon==='string'&&/^[a-z0-9-]+$/.test(v.icon.trim()))entry.icon=v.icon.trim();
+      if(typeof v.icon==='string'&&(/^([a-z0-9-]+|custom:[a-zA-Z0-9_-]{1,32})$/.test(v.icon.trim())))entry.icon=v.icon.trim();
       if(entry.label||entry.icon)navCustom[k]=entry;
     }
   }
-  return {themeMode,lightTheme,darkTheme,displayFont,bodyFont,accent,fontScale,iconStroke,showStave,navCustom};
+  return {themeMode,lightTheme,darkTheme,displayFont,bodyFont,accent,fontScale,iconStroke,motif,uiStyle,showStave,customIcons,navCustom};
 };
 const bhResolveTheme=(appearance,hour=new Date().getHours())=>{
   const a=bhAppearanceNormalize(appearance);
@@ -1373,8 +1441,10 @@ const bhEnsureGoogleFonts=(href)=>{
   link.href=href;
   if(!existing)document.head.appendChild(link);
 };
+let _bhCustomIconsMap=new Map();
 const bhAppearanceApply=(appearance,save=true)=>{
   const a=bhAppearanceNormalize(appearance);
+  _bhCustomIconsMap=new Map((a.customIcons||[]).map(c=>[c.id,c]));
   const resolved=bhResolveTheme(a);
   const df=BH_DISPLAY_FONTS.find(f=>f.id===a.displayFont)||BH_DISPLAY_FONTS[0];
   const bf=BH_BODY_FONTS.find(f=>f.id===a.bodyFont)||BH_BODY_FONTS[0];
@@ -1384,13 +1454,16 @@ const bhAppearanceApply=(appearance,save=true)=>{
     if(resolved.id!=='mattinata')root.setAttribute('data-theme',resolved.id);
     else root.removeAttribute('data-theme');
     root.setAttribute('data-theme-scheme',resolved.scheme);
+    root.setAttribute('data-motif',a.motif);
+    if(a.motif==='nenhum')root.setAttribute('data-no-stave','1');
+    else root.removeAttribute('data-no-stave');
+    if(a.uiStyle&&a.uiStyle!=='editorial')root.setAttribute('data-ui-style',a.uiStyle);
+    else root.removeAttribute('data-ui-style');
     root.style.setProperty('--font-display',df.css);
     root.style.setProperty('--font-body',bf.css);
     if(a.accent)root.style.setProperty('--accent',a.accent);
     else root.style.removeProperty('--accent');
     root.style.setProperty('--icon-stroke',String(a.iconStroke));
-    if(a.showStave===false)root.setAttribute('data-no-stave','1');
-    else root.removeAttribute('data-no-stave');
     if(a.fontScale==='sm')root.style.fontSize='14.5px';
     else if(a.fontScale==='lg')root.style.fontSize='17px';
     else root.style.removeProperty('font-size');
@@ -3164,11 +3237,92 @@ const STAVE_NOTES={
   whole:'<ellipse cx="14" cy="12" rx="3.4" ry="2.3" transform="rotate(-12 14 12)" fill="none" stroke="currentColor" stroke-width="1.3"/>',
   slur:'<ellipse cx="10" cy="15" rx="2.4" ry="1.9" transform="rotate(-20 10 15)" fill="currentColor"/><ellipse cx="19" cy="15" rx="2.4" ry="1.9" transform="rotate(-20 19 15)" fill="currentColor"/><path d="M10 11.5 Q14.5 7.5 19 11.5" stroke="currentColor" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
 };
-const StaveGlyph=({name,size=16,style={}})=>React.createElement('svg',{
-  className:'stave-deco',
-  width:size*1.25,height:size,viewBox:'0 0 30 24',fill:'none','aria-hidden':'true',
-  style:{display:'inline-block',verticalAlign:'middle',flexShrink:0,marginRight:6,...style},
-  dangerouslySetInnerHTML:{__html:STAVE_LINES+(STAVE_NOTES[name]||STAVE_NOTES.quarter)}});
+const _sparkle=(cx,cy,r,c=0.16)=>{
+  const k=(r*c).toFixed(2);
+  return `<path d="M${cx} ${(cy-r).toFixed(2)} Q${(cx+Number(k)).toFixed(2)} ${(cy-Number(k)).toFixed(2)} ${(cx+r).toFixed(2)} ${cy} Q${(cx+Number(k)).toFixed(2)} ${(cy+Number(k)).toFixed(2)} ${cx} ${(cy+r).toFixed(2)} Q${(cx-Number(k)).toFixed(2)} ${(cy+Number(k)).toFixed(2)} ${(cx-r).toFixed(2)} ${cy} Q${(cx-Number(k)).toFixed(2)} ${(cy-Number(k)).toFixed(2)} ${cx} ${(cy-r).toFixed(2)} Z" fill="currentColor"/>`;
+};
+const _sparkleOut=(cx,cy,r,c=0.18)=>{
+  const k=(r*c).toFixed(2);
+  return `<path d="M${cx} ${(cy-r).toFixed(2)} Q${(cx+Number(k)).toFixed(2)} ${(cy-Number(k)).toFixed(2)} ${(cx+r).toFixed(2)} ${cy} Q${(cx+Number(k)).toFixed(2)} ${(cy+Number(k)).toFixed(2)} ${cx} ${(cy+r).toFixed(2)} Q${(cx-Number(k)).toFixed(2)} ${(cy+Number(k)).toFixed(2)} ${(cx-r).toFixed(2)} ${cy} Q${(cx-Number(k)).toFixed(2)} ${(cy-Number(k)).toFixed(2)} ${cx} ${(cy-r).toFixed(2)} Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>`;
+};
+const _starburst=(cx,cy,r)=>{
+  const d=(r*0.64).toFixed(2);
+  return `<g stroke="currentColor" stroke-width="1.15" stroke-linecap="round"><line x1="${cx}" y1="${(cy-r).toFixed(2)}" x2="${cx}" y2="${(cy+r).toFixed(2)}"/><line x1="${(cx-r).toFixed(2)}" y1="${cy}" x2="${(cx+r).toFixed(2)}" y2="${cy}"/><line x1="${(cx-Number(d)).toFixed(2)}" y1="${(cy-Number(d)).toFixed(2)}" x2="${(cx+Number(d)).toFixed(2)}" y2="${(cy+Number(d)).toFixed(2)}"/><line x1="${(cx+Number(d)).toFixed(2)}" y1="${(cy-Number(d)).toFixed(2)}" x2="${(cx-Number(d)).toFixed(2)}" y2="${(cy+Number(d)).toFixed(2)}"/></g>`;
+};
+const MOTIF_GLYPHS={
+  estrelas:{
+    clef:_sparkle(13,12,8.5)+_sparkle(23,6,3.2)+_sparkle(5,18,2.6),
+    quarter:_sparkle(15,12,7.5)+_sparkle(23.5,6.5,2.5),
+    eighth:_sparkle(11,13,6.8)+_sparkle(21,7.5,4.2),
+    beamed:_sparkle(11,8,5.5)+_sparkle(21,13,6)+_sparkle(11,18,3.6),
+    half:_sparkleOut(14,12,7.2)+_sparkle(23,6,2.8),
+    whole:_starburst(15,12,7.5),
+    slur:_sparkle(9,13,5.2)+_sparkle(21,11,5.2)+'<path d="M11 8 Q15 4.5 19 7" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round" opacity=".55"/>',
+  },
+  cinema:{
+    clef:'<rect x="4" y="5" width="22" height="14" rx="2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M9 5v14M21 5v14M4 9.5h5M21 9.5h5M4 14.5h5M21 14.5h5" stroke="currentColor" stroke-width="1"/>',
+    quarter:'<rect x="5" y="6" width="20" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/><polygon points="13,9.5 19,12 13,14.5" fill="currentColor"/>',
+    eighth:'<path d="M5 9V6h4M25 9V6h-4M5 15v3h4M25 15v3h-4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/>',
+    beamed:'<polygon points="10,12 14,8 18,12 14,16" fill="currentColor"/><polygon points="21,12 24,9 27,12 24,15" stroke="currentColor" stroke-width="1.2" fill="none"/>',
+    half:'<rect x="6" y="7" width="18" height="10" rx="1" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="15" y1="4" x2="15" y2="20" stroke="currentColor" stroke-width="1" opacity=".6"/>',
+    whole:'<circle cx="15" cy="12" r="6.5" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="15" cy="12" r="2" fill="currentColor"/>',
+    slur:'<path d="M5 12h20" stroke="currentColor" stroke-width="1.1" opacity=".5"/><polygon points="10,12 13,9 16,12 13,15" fill="currentColor"/><circle cx="22" cy="12" r="2" fill="currentColor"/>',
+  },
+  botanico:{
+    clef:'<path d="M8 19 C10 11 16 6 23 5 C21 13 16 18 8 19 Z" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M8 19 L21 7" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>',
+    quarter:'<path d="M9 17 C11 10 16 7 22 6 C20 13 15 17 9 17 Z" fill="currentColor" opacity=".82"/>',
+    eighth:'<path d="M6 17 Q15 13 24 7" stroke="currentColor" stroke-width="1.1" fill="none"/><ellipse cx="13" cy="10" rx="3.2" ry="1.6" transform="rotate(-35 13 10)" fill="currentColor"/><ellipse cx="19" cy="14" rx="3" ry="1.5" transform="rotate(20 19 14)" fill="currentColor"/>',
+    beamed:'<circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="15" cy="7" r="2" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="15" cy="17" r="2" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="10" cy="12" r="2" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="20" cy="12" r="2" stroke="currentColor" stroke-width="1.1" fill="none"/>',
+    half:'<path d="M8 16 C12 8 18 8 22 16 C18 14 12 14 8 16 Z" stroke="currentColor" stroke-width="1.2" fill="none"/>',
+    whole:'<path d="M15 5 C19 9 19 15 15 19 C11 15 11 9 15 5 Z" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="15" y1="6" x2="15" y2="18" stroke="currentColor" stroke-width=".9"/>',
+    slur:'<path d="M6 15 Q15 6 24 15" stroke="currentColor" stroke-width="1.1" fill="none" stroke-linecap="round"/><circle cx="15" cy="10.5" r="2.2" fill="currentColor"/>',
+  },
+};
+const MOTIF_TITLE_FIGS={
+  estrelas:{
+    big:_sparkle(22,12,11.5)+_sparkle(42,6,5.2)+_sparkle(49,17,4)+_sparkle(9,5,3.2)+_sparkle(58,9,2.8),
+    q18:_sparkle(38,12,8.5)+_sparkle(26,6,3.4)+_sparkle(49,17,3),
+    q15:_sparkle(36,13,7.5)+_sparkle(47,7,4.5)+_sparkle(27,18,2.6),
+    q12:_sparkle(40,12,8)+_sparkleOut(27,10,4.5)+_sparkle(50,6,2.8),
+    q9:_starburst(42,12,8)+_sparkle(28,8,3.6)+_sparkle(52,18,2.5),
+    e12:_sparkle(33,14,7.2)+_sparkle(45,8,5.6)+_sparkle(49,18,2.6)+_sparkle(25,7,2.6),
+    e15:_sparkle(40,12,8.8)+_sparkle(28,17,3.4)+_sparkle(51,7,3.4),
+    beam:_sparkle(28,11,6.5)+_sparkle(41,15,5.5)+_sparkle(49,7,4)+_sparkle(36,5,2.5),
+  },
+  cinema:{
+    big:'<path d="M12 4h-6v17h6M54 4h6v17h-6" stroke="currentColor" stroke-width="1.3" fill="none"/><polygon points="28,12.5 33,7.5 38,12.5 33,17.5" fill="currentColor"/><polygon points="45,12.5 48,9.5 51,12.5 48,15.5" stroke="currentColor" stroke-width="1.2" fill="none"/>',
+    q18:'<rect x="26" y="6" width="22" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="37" cy="12.5" r="2.3" fill="currentColor"/>',
+    q15:'<path d="M26 7v-3h4M50 7v-3h-4M26 18v3h4M50 18v3h-4" stroke="currentColor" stroke-width="1.2" fill="none"/><polygon points="35,9.5 42,12.5 35,15.5" fill="currentColor"/>',
+    q12:'<polygon points="34,12.5 39,7.5 44,12.5 39,17.5" fill="currentColor"/><line x1="20" y1="12.5" x2="31" y2="12.5" stroke="currentColor" stroke-width="1" opacity=".5"/>',
+    q9:'<circle cx="42" cy="12.5" r="6" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="42" cy="12.5" r="1.8" fill="currentColor"/>',
+    e12:'<rect x="28" y="6" width="18" height="13" rx="1.5" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="33" y1="6" x2="33" y2="19" stroke="currentColor" stroke-width="1"/><line x1="41" y1="6" x2="41" y2="19" stroke="currentColor" stroke-width="1"/>',
+    e15:'<polygon points="32,12.5 36,8.5 40,12.5 36,16.5" stroke="currentColor" stroke-width="1.2" fill="none"/><polygon points="43,12.5 46,9.5 49,12.5 46,15.5" fill="currentColor"/>',
+    beam:'<line x1="22" y1="12.5" x2="50" y2="12.5" stroke="currentColor" stroke-width="1" opacity=".5"/><polygon points="30,12.5 33,9.5 36,12.5 33,15.5" fill="currentColor"/><polygon points="42,12.5 45,9.5 48,12.5 45,15.5" fill="currentColor"/>',
+  },
+  botanico:{
+    big:'<path d="M12 19 Q34 15 56 5" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="11" rx="5.5" ry="2.4" transform="rotate(-32 26 11)" fill="currentColor"/><ellipse cx="38" cy="15" rx="4.8" ry="2.1" transform="rotate(18 38 15)" fill="currentColor"/><ellipse cx="46" cy="7" rx="4.2" ry="1.9" transform="rotate(-40 46 7)" fill="currentColor"/>',
+    q18:'<path d="M26 17 C30 9 39 6 48 6 C45 14 37 18 26 17 Z" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M26 17 L45 8" stroke="currentColor" stroke-width="1"/>',
+    q15:'<path d="M24 16 Q38 12 50 7" stroke="currentColor" stroke-width="1.1" fill="none"/><ellipse cx="36" cy="10" rx="4.5" ry="2" transform="rotate(-30 36 10)" fill="currentColor"/>',
+    q12:'<circle cx="40" cy="12.5" r="2" fill="currentColor"/><circle cx="40" cy="7.5" r="2.2" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="40" cy="17.5" r="2.2" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="35" cy="12.5" r="2.2" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="45" cy="12.5" r="2.2" stroke="currentColor" stroke-width="1.1" fill="none"/>',
+    q9:'<path d="M32 17 C36 9 43 7 49 7 C46 14 40 17 32 17 Z" fill="currentColor" opacity=".8"/>',
+    e12:'<path d="M24 14 Q37 6 50 14" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="37" cy="10" r="2.4" fill="currentColor"/>',
+    e15:'<path d="M39 5 C44 9 44 16 39 20 C34 16 34 9 39 5 Z" stroke="currentColor" stroke-width="1.1" fill="none"/><line x1="39" y1="6" x2="39" y2="19" stroke="currentColor" stroke-width=".9"/>',
+    beam:'<path d="M22 16 Q36 12 50 8" stroke="currentColor" stroke-width="1.1" fill="none"/><ellipse cx="32" cy="10" rx="3.8" ry="1.7" transform="rotate(-35 32 10)" fill="currentColor"/><ellipse cx="42" cy="14" rx="3.5" ry="1.6" transform="rotate(20 42 14)" fill="currentColor"/>',
+  },
+};
+const StaveGlyph=({name,size=16,style={},motifOverride})=>{
+  const app=React.useContext(AppearanceCtx);
+  const motif=motifOverride||app?.motif||'partitura';
+  if(motif==='nenhum')return null;
+  const html=motif==='partitura'
+    ?(STAVE_LINES+(STAVE_NOTES[name]||STAVE_NOTES.quarter))
+    :((MOTIF_GLYPHS[motif]&&MOTIF_GLYPHS[motif][name])||MOTIF_GLYPHS[motif]?.quarter||STAVE_LINES+STAVE_NOTES.quarter);
+  return React.createElement('svg',{
+    className:'stave-deco',
+    width:size*1.25,height:size,viewBox:'0 0 30 24',fill:'none','aria-hidden':'true',
+    style:{display:'inline-block',verticalAlign:'middle',flexShrink:0,marginRight:6,...style},
+    dangerouslySetInnerHTML:{__html:html}});
+};
 // M4.4b — NOTES ON THE TITLE STAFF, at the right end (past the title text).
 // The staff (.stave-title::before) is a 25px band centred on the h1 with its five
 // lines at y = 0/6/12/18/24; this SVG shares that exact band (height 25, top 50%,
@@ -3201,13 +3355,44 @@ const STAVE_TITLE_FIGS={
     `<line x1="48.41" y1="6.5" x2="48.41" y2="3" stroke="currentColor" stroke-width="1.05"/>`+
     `<path d="M35.9 2 L48.9 2 L48.9 4.3 L35.9 4.3 Z" fill="currentColor"/>`
 };
-const StaveTitleNotes=({fig='q12',w=56,style={}})=>React.createElement('svg',{
-  className:'stave-deco',
-  height:25,width:w,viewBox:'0 0 '+w+' 25',fill:'none','aria-hidden':'true',
-  style:{position:'absolute',right:10,top:'50%',transform:'translateY(-50%)',height:25,width:w,color:'currentColor',opacity:.32,pointerEvents:'none',overflow:'visible',...style},
-  dangerouslySetInnerHTML:{__html:STAVE_TITLE_FIGS[fig]||STAVE_TITLE_FIGS.q12}});
+const StaveTitleNotes=({fig='q12',w=56,style={}})=>{
+  const app=React.useContext(AppearanceCtx);
+  const motif=app?.motif||'partitura';
+  if(motif==='nenhum')return null;
+  const html=motif==='partitura'
+    ?(STAVE_TITLE_FIGS[fig]||STAVE_TITLE_FIGS.q12)
+    :((MOTIF_TITLE_FIGS[motif]&&MOTIF_TITLE_FIGS[motif][fig])||MOTIF_TITLE_FIGS[motif]?.q12||STAVE_TITLE_FIGS.q12);
+  return React.createElement('svg',{
+    className:'stave-deco',
+    height:25,width:w,viewBox:'0 0 '+w+' 25',fill:'none','aria-hidden':'true',
+    style:{position:'absolute',right:10,top:'50%',transform:'translateY(-50%)',height:25,width:w,color:'currentColor',opacity:motif==='estrelas'?.55:.32,pointerEvents:'none',overflow:'visible',...style},
+    dangerouslySetInnerHTML:{__html:html}});
+};
 const ICON_STROKE=1.25;
 const Icon=({name,size=16,style={},strokeWidth}) =>{
+  const app=React.useContext(AppearanceCtx);
+  if(typeof name==='string'&&name.startsWith('custom:')){
+    const cid=name.slice(7);
+    const custom=(app?.customIcons||[]).find(c=>c.id===cid)||_bhCustomIconsMap.get(cid);
+    if(custom?.src){
+      if(custom.mono!==false){
+        const maskUrl=`url("${custom.src.replace(/"/g,'%22')}")`;
+        return React.createElement('span',{
+          'aria-hidden':'true',
+          style:{
+            display:'inline-block',width:size,height:size,flexShrink:0,
+            backgroundColor:'currentColor',
+            WebkitMaskImage:maskUrl,maskImage:maskUrl,
+            WebkitMaskSize:'contain',maskSize:'contain',
+            WebkitMaskRepeat:'no-repeat',maskRepeat:'no-repeat',
+            WebkitMaskPosition:'center',maskPosition:'center',
+            ...style,
+          },
+        });
+      }
+      return React.createElement('img',{src:custom.src,alt:'',style:{display:'inline-block',width:size,height:size,objectFit:'contain',flexShrink:0,...style}});
+    }
+  }
   _resolveIcon(name);
   const sw=strokeWidth!=null?strokeWidth:(size>=28?ICON_STROKE*1.2:ICON_STROKE);
   const cssSw=strokeWidth==null?(size>=28?'calc(var(--icon-stroke, 1.25) * 1.15)':'var(--icon-stroke, 1.25)'):undefined;
@@ -6899,8 +7084,8 @@ const NAV_ITEMS=[
   {id:'clients',  icon:'users',           label:'Contatos'},
   {id:'sync',     icon:'settings',        label:'Configurações'},
 ];
-const NavCustomCtx=React.createContext({});
-const useNavTitle=(id,fallback)=>React.useContext(NavCustomCtx)?.[id]?.label||fallback;
+const AppearanceCtx=React.createContext(BH_APPEARANCE_DEFAULT);
+const useNavTitle=(id,fallback)=>React.useContext(AppearanceCtx)?.navCustom?.[id]?.label||fallback;
 // Sidebar grouping + order. The saved layout lives in `identity.navLayout` (synced with the
 // rest of identity): an array of groups, each an array of NAV_ITEMS ids.
 // @bh-test-begin navlayout
@@ -19274,29 +19459,123 @@ const RedistributeHoursCard=({appState,onApply,onRepair,isMobile,showStatus})=>{
       </div>}
     </div>);
 };
-const IconPickerModal=({title,current,defaultIcon,onSelect,onClose})=>{
+const bhProcessUploadedIcon=(file)=>new Promise((resolve,reject)=>{
+  if(!file)return reject(new Error('Nenhum arquivo selecionado.'));
+  const isSvg=file.type==='image/svg+xml'||/\.svg$/i.test(file.name||'');
+  if(isSvg){
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const url=bhSanitizeSvgIcon(String(reader.result||''));
+      if(!url)return reject(new Error('SVG inválido ou grande demais (máx. 20 KB).'));
+      resolve(url);
+    };
+    reader.onerror=()=>reject(new Error('Não foi possível ler o SVG.'));
+    reader.readAsText(file);
+    return;
+  }
+  if(!/^image\//.test(file.type||''))return reject(new Error('Envie um arquivo SVG, PNG, WebP ou JPG.'));
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const size=64;
+      const canvas=document.createElement('canvas');
+      canvas.width=size;canvas.height=size;
+      const ctx=canvas.getContext('2d');
+      const scale=Math.min(size/Math.max(1,img.width),size/Math.max(1,img.height));
+      const w=img.width*scale,h=img.height*scale;
+      ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+      const out=canvas.toDataURL('image/png');
+      if(out.length>28000)return reject(new Error('Ícone grande demais mesmo redimensionado. Use um PNG ou SVG mais simples.'));
+      resolve(out);
+    };
+    img.onerror=()=>reject(new Error('Não foi possível abrir esta imagem.'));
+    img.src=String(reader.result||'');
+  };
+  reader.onerror=()=>reject(new Error('Não foi possível ler o arquivo.'));
+  reader.readAsDataURL(file);
+});
+
+const IconPickerModal=({title,current,defaultIcon,customIcons,onAddCustomIcon,onDeleteCustomIcon,onSelect,onClose})=>{
   const [search,setSearch]=useState('');
   const [custom,setCustom]=useState('');
+  const [mono,setMono]=useState(true);
+  const [upErr,setUpErr]=useState('');
+  const fileRef=useRef(null);
   const {boxRef,trapTab}=useModalLayer(onClose);
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
     return q?BH_ICON_CHOICES.filter(n=>n.includes(q)):BH_ICON_CHOICES;
   },[search]);
   const cleanCustom=custom.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');
+  const handleUpload=async e=>{
+    const file=e.target.files?.[0];e.target.value='';
+    if(!file)return;
+    setUpErr('');
+    try{
+      const src=await bhProcessUploadedIcon(file);
+      const id='ic_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      const name=(file.name||'Ícone').replace(/\.[^.]+$/,'').slice(0,22);
+      onAddCustomIcon?.({id,name,src,mono});
+      onSelect('custom:'+id);
+      onClose();
+    }catch(err){setUpErr(err?.message||'Erro ao carregar ícone.');}
+  };
   return ReactDOM.createPortal(
     <div className="overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
-      <div className="modal" style={{maxWidth:500}} ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Escolher ícone para '+title} onKeyDown={trapTab}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+      <div className="modal" style={{maxWidth:540}} ref={boxRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Escolher ícone para '+title} onKeyDown={trapTab}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
           <div>
-            <h2 className="serif" style={{fontSize:'1.45rem',fontWeight:400,margin:0}}>Ícone · {title}</h2>
-            <div style={{fontSize:'.72rem',color:'var(--muted)'}}>Escolha um ícone da biblioteca ou digite qualquer nome Lucide.</div>
+            <h2 className="serif" style={{fontSize:'1.4rem',fontWeight:400,margin:0}}>Ícone · {title}</h2>
+            <div style={{fontSize:'.72rem',color:'var(--muted)'}}>Envie seu próprio SVG/PNG ou escolha um ícone Lucide.</div>
           </div>
           <button className="btn btn-ghost" onClick={onClose} style={{padding:6}} aria-label="Fechar"><Icon name="x" size={16}/></button>
         </div>
-        <div style={{display:'flex',gap:8,marginBottom:12}}>
+
+        {/* Custom uploaded icons tray */}
+        <div style={{padding:'10px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)',marginBottom:12}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',marginBottom:(customIcons?.length||upErr)?8:0}}>
+            <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+              <button type="button" className="btn btn-dark" style={{padding:'5px 11px',fontSize:'.74rem'}} onClick={()=>fileRef.current?.click()}>
+                <Icon name="upload" size={12}/> Enviar SVG / PNG
+              </button>
+              <input ref={fileRef} type="file" accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg" style={{display:'none'}} onChange={handleUpload}/>
+              <label style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:'.72rem',color:'var(--muted)',cursor:'pointer'}}>
+                <input type="checkbox" checked={mono} onChange={e=>setMono(e.target.checked)}/>
+                <span>Adaptar à cor do tema</span>
+              </label>
+            </div>
+            <span style={{fontSize:'.65rem',color:'var(--muted)'}}>{(customIcons||[]).length}/24</span>
+          </div>
+          {upErr&&<div style={{fontSize:'.72rem',color:'var(--danger-fg)',marginBottom:6}}>{upErr}</div>}
+          {(customIcons||[]).length>0&&(
+            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+              {customIcons.map(ci=>{
+                const ref='custom:'+ci.id;
+                const active=current===ref;
+                return(
+                  <div key={ci.id} style={{position:'relative'}}>
+                    <button type="button" title={ci.name} aria-label={ci.name} aria-pressed={active}
+                      onClick={()=>{onSelect(ref);onClose();}}
+                      style={{width:38,height:38,borderRadius:8,border:'1.5px solid '+(active?'var(--text)':'var(--border)'),background:active?'var(--text)':'var(--surface)',color:active?'var(--bg)':'var(--text)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+                      <Icon name={ref} size={18}/>
+                    </button>
+                    <button type="button" title="Remover ícone" aria-label={'Remover '+ci.name}
+                      onClick={e=>{e.stopPropagation();onDeleteCustomIcon?.(ci.id);}}
+                      style={{position:'absolute',top:-5,right:-5,width:16,height:16,borderRadius:'50%',border:'1px solid var(--border)',background:'var(--surface)',color:'var(--muted)',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',padding:0}}>
+                      <Icon name="x" size={9}/>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div style={{display:'flex',gap:8,marginBottom:10}}>
           <div style={{position:'relative',flex:1}}>
             <Icon name="search" size={13} style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',color:'var(--muted)',pointerEvents:'none'}}/>
-            <input className="input-box" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Filtrar ícones..." style={{paddingLeft:30,paddingTop:6,paddingBottom:6,fontSize:'.8rem'}}/>
+            <input className="input-box" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Filtrar biblioteca Lucide..." style={{paddingLeft:30,paddingTop:6,paddingBottom:6,fontSize:'.78rem'}}/>
           </div>
           {current!==defaultIcon&&(
             <button type="button" className="btn btn-outline" style={{padding:'6px 10px',fontSize:'.74rem'}} onClick={()=>{onSelect(defaultIcon);onClose();}}>
@@ -19304,7 +19583,7 @@ const IconPickerModal=({title,current,defaultIcon,onSelect,onClose})=>{
             </button>
           )}
         </div>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(8,1fr)',gap:6,maxHeight:260,overflowY:'auto',padding:2,marginBottom:12}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(8,1fr)',gap:6,maxHeight:200,overflowY:'auto',padding:2,marginBottom:10}}>
           {filtered.map(name=>{
             const active=current===name;
             return(
@@ -19315,7 +19594,7 @@ const IconPickerModal=({title,current,defaultIcon,onSelect,onClose})=>{
               </button>
             );
           })}
-          {filtered.length===0&&<div style={{gridColumn:'1/-1',textAlign:'center',padding:16,fontSize:'.78rem',color:'var(--muted)'}}>Nenhum ícone na lista rápida. Use o campo abaixo para qualquer ícone Lucide.</div>}
+          {filtered.length===0&&<div style={{gridColumn:'1/-1',textAlign:'center',padding:14,fontSize:'.78rem',color:'var(--muted)'}}>Nenhum ícone na lista rápida. Use o campo abaixo para qualquer ícone Lucide.</div>}
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center',borderTop:'1px solid var(--border)',paddingTop:10}}>
           <input className="input-box" value={custom} onChange={e=>setCustom(e.target.value)} placeholder="Nome Lucide (ex: cat, coffee, sword)" style={{flex:1,padding:'6px 10px',fontSize:'.78rem'}}
@@ -19373,10 +19652,26 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
       return {...prev,navCustom:cur};
     });
   };
+  const addCustomIcon=item=>{
+    if(!onUpdateAppearance)return;
+    onUpdateAppearance(prev=>({...prev,customIcons:[item,...(prev.customIcons||[]).filter(c=>c.id!==item.id)].slice(0,24)}));
+  };
+  const deleteCustomIcon=id=>{
+    if(!onUpdateAppearance)return;
+    onUpdateAppearance(prev=>{
+      const ref='custom:'+id;
+      const nextNav={};
+      for(const [k,v] of Object.entries(prev.navCustom||{})){
+        if(v?.icon===ref){const rest={...v};delete rest.icon;if(rest.label)nextNav[k]=rest;}
+        else nextNav[k]=v;
+      }
+      return {...prev,customIcons:(prev.customIcons||[]).filter(c=>c.id!==id),navCustom:nextNav};
+    });
+  };
   const resetAppearance=async()=>{
     if(!onUpdateAppearance)return;
-    if(!await bhConfirm({title:'Restaurar aparência padrão',confirmLabel:'Restaurar',message:'Voltar tema, fontes, títulos e ícones do menu para o padrão do BoardHub?'}))return;
-    onUpdateAppearance({...BH_APPEARANCE_DEFAULT,navCustom:{}});
+    if(!await bhConfirm({title:'Restaurar aparência padrão',confirmLabel:'Restaurar',message:'Voltar tema, iconografia, estilo, fontes, títulos e ícones do menu para o padrão do BoardHub?'}))return;
+    onUpdateAppearance({...BH_APPEARANCE_DEFAULT,customIcons:appCfg.customIcons||[],navCustom:{}});
     showStatus('ok','✓ Aparência restaurada para o padrão.');
   };
   // Where the running JS came from: 'cache' (a compiled bundle reused) or 'babel'
@@ -19656,6 +19951,9 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
           title={appCfg.navCustom?.[pickerItem.id]?.label||pickerItem.label}
           current={pickerCurrentIcon}
           defaultIcon={pickerItem.icon}
+          customIcons={appCfg.customIcons||[]}
+          onAddCustomIcon={addCustomIcon}
+          onDeleteCustomIcon={deleteCustomIcon}
           onSelect={icon=>updateNavCustom(pickerItem.id,{icon:icon===pickerItem.icon?'':icon})}
           onClose={()=>setIconPickerFor(null)}
         />
@@ -19733,42 +20031,54 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
           gap:12,
           overflow:isMobile?'visible':'hidden',
         }}>
-          {/* Column 1: Temas & Cores */}
-          <div className="card" style={{padding:'14px 16px',display:'flex',flexDirection:'column',gap:10,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
+          {/* Column 1: Estilos Prontos & Paleta de Cores */}
+          <div className="card" style={{padding:'13px 15px',display:'flex',flexDirection:'column',gap:9,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
             <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
-              <span className="label label-section"><StaveGlyph name="clef"/>Temas</span>
+              <span className="label label-section"><StaveGlyph name="clef"/>Temas & Paleta</span>
               <button type="button" onClick={toggleAutoTheme} aria-pressed={appCfg.themeMode==='automatico'}
                 style={{
                   display:'inline-flex',alignItems:'center',gap:5,padding:'3px 9px',borderRadius:999,cursor:'pointer',
-                  fontFamily:'var(--font-body)',fontSize:'.68rem',fontWeight:600,
+                  fontFamily:'var(--font-body)',fontSize:'.66rem',fontWeight:600,
                   border:'1px solid '+(appCfg.themeMode==='automatico'?'var(--text)':'var(--border)'),
                   background:appCfg.themeMode==='automatico'?'var(--text)':'transparent',
                   color:appCfg.themeMode==='automatico'?'var(--bg)':'var(--muted)',
                 }}>
-                <Icon name="clock" size={11}/> Automático (8h–18h)
+                <Icon name="clock" size={11}/> Automático
               </button>
             </div>
+            <div>
+              <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Combinações prontas (cor + iconografia + estilo)</div>
+              <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+                {BH_VIBE_PRESETS.map(p=>(
+                  <button key={p.id} type="button" onClick={()=>onUpdateAppearance?.(p.patch)} title={p.desc}
+                    style={{padding:'4px 9px',borderRadius:999,border:'1px solid var(--border)',background:'var(--bg)',color:'var(--text)',fontFamily:'var(--font-body)',fontSize:'.7rem',fontWeight:600,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4}}>
+                    <StaveGlyph name="quarter" size={11} motifOverride={p.patch.motif} style={{marginRight:0}}/>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
             {appCfg.themeMode==='automatico'&&(
-              <div style={{fontSize:'.68rem',color:'var(--muted)',marginTop:-4}}>
-                Clique em um tema claro e um escuro para escolher o par dia/noite.
+              <div style={{fontSize:'.66rem',color:'var(--muted)',marginTop:-3}}>
+                Clique em um tema claro e um escuro para o par dia/noite (8h–18h).
               </div>
             )}
-            <div style={{display:'flex',flexDirection:'column',gap:8,flex:1,minHeight:0,overflowY:isMobile?'visible':'auto',paddingRight:2}}>
+            <div style={{display:'flex',flexDirection:'column',gap:7,flex:1,minHeight:0,overflowY:isMobile?'visible':'auto',paddingRight:2}}>
               <div>
-                <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Claros</div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
+                <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Claros</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
                   {lightThemes.map(renderThemeTile)}
                 </div>
               </div>
               <div>
-                <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Escuros</div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
+                <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Escuros</div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
                   {darkThemes.map(renderThemeTile)}
                 </div>
               </div>
             </div>
-            <div style={{borderTop:'1px solid var(--border)',paddingTop:9,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-              <span style={{fontSize:'.66rem',fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em',color:'var(--muted)'}}>Cor de destaque</span>
+            <div style={{borderTop:'1px solid var(--border)',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+              <span style={{fontSize:'.64rem',fontWeight:600,textTransform:'uppercase',letterSpacing:'.08em',color:'var(--muted)'}}>Destaque</span>
               <div style={{display:'flex',alignItems:'center',gap:5,flexWrap:'wrap'}}>
                 {ACCENT_SWATCHES.map(sw=>{
                   const active=appCfg.accent===sw.val;
@@ -19776,14 +20086,14 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
                     <button key={sw.label} type="button" title={sw.label} aria-label={'Cor '+sw.label}
                       onClick={()=>onUpdateAppearance?.({accent:sw.val})}
                       style={{
-                        width:18,height:18,borderRadius:'50%',padding:0,cursor:'pointer',
+                        width:17,height:17,borderRadius:'50%',padding:0,cursor:'pointer',
                         border:active?'2px solid var(--text)':'1px solid var(--border-2)',
                         background:sw.val||'conic-gradient(from 45deg, var(--bg), var(--border-2), var(--muted))',
                         transform:active?'scale(1.12)':'none',transition:'transform .12s',
                       }}/>
                   );
                 })}
-                <label title="Escolher cor personalizada" style={{width:18,height:18,borderRadius:'50%',border:'1px dashed var(--border-2)',display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer',overflow:'hidden',position:'relative'}}>
+                <label title="Escolher cor personalizada" style={{width:17,height:17,borderRadius:'50%',border:'1px dashed var(--border-2)',display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer',overflow:'hidden',position:'relative'}}>
                   <Icon name="pipette" size={10} style={{color:'var(--muted)'}}/>
                   <input type="color" value={appCfg.accent||'#4A3728'} onChange={e=>onUpdateAppearance?.({accent:e.target.value})}
                     style={{position:'absolute',inset:0,opacity:0,cursor:'pointer',width:'100%',height:'100%'}}/>
@@ -19792,51 +20102,73 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
             </div>
           </div>
 
-          {/* Column 2: Tipografia & Estilo */}
-          <div className="card" style={{padding:'14px 16px',display:'flex',flexDirection:'column',gap:10,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
-            <span className="label label-section"><StaveGlyph name="half"/>Tipografia & Estilo</span>
+          {/* Column 2: Iconografia, Estilo Visual & Tipografia */}
+          <div className="card" style={{padding:'13px 15px',display:'flex',flexDirection:'column',gap:9,minHeight:0,overflow:isMobile?'visible':'hidden'}}>
+            <span className="label label-section"><StaveGlyph name="half"/>Iconografia, Estilo & Fontes</span>
             <div style={{display:'flex',flexDirection:'column',gap:10,flex:1,minHeight:0,overflowY:isMobile?'visible':'auto',paddingRight:2}}>
               <div>
-                <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Fonte de Títulos</div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
-                  {BH_DISPLAY_FONTS.map(f=>{
-                    const on=appCfg.displayFont===f.id;
+                <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Iconografia (ornamentos & títulos)</div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:5}}>
+                  {BH_MOTIFS.map(m=>{
+                    const on=appCfg.motif===m.id;
                     return(
-                      <button key={f.id} type="button" onClick={()=>onUpdateAppearance?.({displayFont:f.id})} aria-pressed={on}
+                      <button key={m.id} type="button" onClick={()=>onUpdateAppearance?.({motif:m.id,showStave:m.id!=='nenhum'})} aria-pressed={on}
                         style={{
-                          padding:'6px 8px',borderRadius:8,textAlign:'left',cursor:'pointer',
+                          padding:'6px 7px',borderRadius:8,textAlign:'left',cursor:'pointer',
                           border:on?'1.5px solid var(--text)':'1px solid var(--border)',
-                          background:on?'rgba(var(--ink),.04)':'var(--bg)',
+                          background:on?'rgba(var(--ink),.05)':'var(--bg)',
+                          display:'flex',flexDirection:'column',gap:2,
                         }}>
-                        <div style={{fontFamily:f.css,fontSize:'.92rem',fontWeight:500,color:'var(--text)',lineHeight:1.15,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.label}</div>
-                        <div style={{fontSize:'.62rem',color:'var(--muted)'}}>{f.style}</div>
+                        <div style={{display:'flex',alignItems:'center',gap:4,color:'var(--text)'}}>
+                          {m.id==='nenhum'?<Icon name="minus" size={13}/>:<StaveGlyph name="clef" size={14} motifOverride={m.id} style={{marginRight:0}}/>}
+                          <span style={{fontSize:'.74rem',fontWeight:600}}>{m.name}</span>
+                        </div>
+                        <div style={{fontSize:'.6rem',color:'var(--muted)',lineHeight:1.2}}>{m.desc}</div>
                       </button>
                     );
                   })}
                 </div>
               </div>
+
               <div>
-                <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:5}}>Fonte do Corpo</div>
+                <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Estilo visual da interface</div>
                 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
-                  {BH_BODY_FONTS.map(f=>{
-                    const on=appCfg.bodyFont===f.id;
+                  {BH_UI_STYLES.map(u=>{
+                    const on=appCfg.uiStyle===u.id;
                     return(
-                      <button key={f.id} type="button" onClick={()=>onUpdateAppearance?.({bodyFont:f.id})} aria-pressed={on}
+                      <button key={u.id} type="button" onClick={()=>onUpdateAppearance?.({uiStyle:u.id})} aria-pressed={on}
                         style={{
-                          padding:'6px 8px',borderRadius:8,textAlign:'left',cursor:'pointer',
+                          padding:'6px 8px',borderRadius:u.id==='celestial'?14:u.id==='editorial'?8:3,textAlign:'left',cursor:'pointer',
                           border:on?'1.5px solid var(--text)':'1px solid var(--border)',
-                          background:on?'rgba(var(--ink),.04)':'var(--bg)',
+                          background:on?'rgba(var(--ink),.05)':'var(--bg)',
+                          boxShadow:u.id==='brutal'?'2px 2px 0 rgba(var(--ink),.2)':'none',
                         }}>
-                        <div style={{fontFamily:f.css,fontSize:'.8rem',fontWeight:500,color:'var(--text)',lineHeight:1.2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.label}</div>
-                        <div style={{fontSize:'.62rem',color:'var(--muted)'}}>{f.style}</div>
+                        <div style={{fontSize:'.75rem',fontWeight:600,color:'var(--text)'}}>{u.name}</div>
+                        <div style={{fontSize:'.61rem',color:'var(--muted)'}}>{u.desc}</div>
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                <label style={{display:'flex',flexDirection:'column',gap:3}}>
+                  <span style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)'}}>Fonte de Títulos</span>
+                  <select className="input-box" style={{padding:'6px 8px',fontSize:'.78rem'}} value={appCfg.displayFont} onChange={e=>onUpdateAppearance?.({displayFont:e.target.value})}>
+                    {BH_DISPLAY_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
+                  </select>
+                </label>
+                <label style={{display:'flex',flexDirection:'column',gap:3}}>
+                  <span style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)'}}>Fonte do Corpo</span>
+                  <select className="input-box" style={{padding:'6px 8px',fontSize:'.78rem'}} value={appCfg.bodyFont} onChange={e=>onUpdateAppearance?.({bodyFont:e.target.value})}>
+                    {BH_BODY_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
+                  </select>
+                </label>
+              </div>
+
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
                 <div>
-                  <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Tamanho</div>
+                  <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Tamanho</div>
                   <div style={{display:'flex',gap:3,padding:2,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
                     {[['sm','Compacto'],['md','Padrão'],['lg','Grande']].map(([k,l])=>(
                       <button key={k} type="button" onClick={()=>onUpdateAppearance?.({fontScale:k})}
@@ -19845,7 +20177,7 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
                   </div>
                 </div>
                 <div>
-                  <div style={{fontSize:'.62rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Traço dos ícones</div>
+                  <div style={{fontSize:'.6rem',fontWeight:700,letterSpacing:'.09em',textTransform:'uppercase',color:'var(--muted)',marginBottom:4}}>Traço dos ícones</div>
                   <div style={{display:'flex',gap:3,padding:2,borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
                     {[[1.25,'Fino'],[1.65,'Médio'],[2,'Forte']].map(([v,l])=>(
                       <button key={v} type="button" onClick={()=>onUpdateAppearance?.({iconStroke:v})}
@@ -19854,12 +20186,13 @@ const SyncHub=React.memo(({appState,onImport,onApplyMediaMap,onClearSave,fbUser,
                   </div>
                 </div>
               </div>
-              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,padding:'7px 10px',borderRadius:8,background:'var(--bg)',border:'1px solid var(--border)'}}>
-                <div>
-                  <div style={{fontSize:'.76rem',fontWeight:600}}>Decoração musical (partitura)</div>
-                  <div style={{fontSize:'.65rem',color:'var(--muted)'}}>Linhas e notas sutis atrás dos títulos</div>
+
+              <div style={{padding:'9px 12px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)',marginTop:'auto'}}>
+                <div className="serif stave-title" style={{fontSize:'1.25rem',fontWeight:400,marginBottom:2}}><StaveTitleNotes fig="q12" w={44}/>Prévia do Estúdio</div>
+                <div style={{fontSize:'.72rem',color:'var(--muted)',display:'flex',alignItems:'center',gap:6}}>
+                  <StaveGlyph name="quarter" size={12} style={{marginRight:0}}/>
+                  <span>Tipografia, ícones e ornamentos aplicados em tempo real.</span>
                 </div>
-                <BhSwitch checked={appCfg.showStave!==false} onChange={v=>onUpdateAppearance?.({showStave:v})} label="Decoração musical"/>
               </div>
             </div>
           </div>
@@ -22900,7 +23233,7 @@ const App=()=>{
   const handleSetupDone=useCallback(id=>{setIdentity(id);},[]);
 
   return(
-    <NavCustomCtx.Provider value={appearance.navCustom}>
+    <AppearanceCtx.Provider value={appearance}>
     <div style={{display:'flex',flexDirection:isMobile?'column':'row',minHeight:'100vh',overflowX:'hidden'}}>
       {/* The initial setup only appears AFTER signing in with Google. Opening the
           local file asks for nothing any more: with no identity the sidebar
@@ -22947,7 +23280,7 @@ const App=()=>{
         {view==='sync'           &&<ViewBoundary key="sync" name={appearance.navCustom?.sync?.label||'Configurações'} onHome={()=>navigate('dashboard')}><SyncHub ranksEnabled={ranksEnabled} onSetRanksEnabled={setRanksEnabled} appState={appState} onImport={handleImport} onApplyMediaMap={applyMediaMap} onClearSave={clearSave} fbUser={fbUser} syncStatus={syncStatus} syncDetail={syncDetail} syncNotice={syncNotice} onDismissNotice={()=>setSyncNotice('')} onManualPush={manualPush} onMigrateEntities={migrateEntities} autoMigrate={autoV4} onDiscardLocal={discardLocalAndPull} isMobile={isMobile} onResetIdentity={handleResetIdentity} onRedistributeHours={redistributeHours} onRepairHours={repairHours} appearance={appearance} onUpdateAppearance={handleUpdateAppearance} identity={identity} onUpdateIdentity={handleUpdateIdentity}/></ViewBoundary>}
       </main>
     </div>
-    </NavCustomCtx.Provider>
+    </AppearanceCtx.Provider>
   );
 };
 // Mount immediately — first paint is not blocked by any image I/O. Images resolve

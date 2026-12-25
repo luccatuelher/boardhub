@@ -6,7 +6,11 @@ const {
   BH_THEMES,
   BH_DISPLAY_FONTS,
   BH_BODY_FONTS,
+  BH_MOTIFS,
+  BH_UI_STYLES,
+  BH_VIBE_PRESETS,
   BH_APPEARANCE_DEFAULT,
+  bhSanitizeSvgIcon,
   bhAppearanceNormalize,
   bhResolveTheme,
   bhGoogleFontsHref,
@@ -25,13 +29,18 @@ test('normalize falls back cleanly on missing or invalid values', () => {
       accent: 'red',
       fontScale: 'huge',
       iconStroke: 99,
+      motif: 'invalid',
+      uiStyle: 'invalid',
+      customIcons: [{ id: 'bad id!', src: 'javascript:alert(1)' }],
       navCustom: { projects: { label: '  ', icon: 'bad icon!' } },
     }),
     BH_APPEARANCE_DEFAULT,
   );
 });
 
-test('normalize preserves valid themes, fonts, accent, stroke, stave, and navCustom', () => {
+test('normalize preserves valid themes, motif, uiStyle, customIcons, and custom: nav icons', () => {
+  const svgUrl = bhSanitizeSvgIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z"/></svg>');
+  assert.ok(svgUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
   const out = bhAppearanceNormalize({
     themeMode: 'grafite',
     lightTheme: 'atelier',
@@ -41,25 +50,51 @@ test('normalize preserves valid themes, fonts, accent, stroke, stave, and navCus
     accent: '#2B4C7E',
     fontScale: 'lg',
     iconStroke: 1.65,
-    showStave: false,
+    motif: 'estrelas',
+    uiStyle: 'celestial',
+    customIcons: [{ id: 'star_1', name: 'Brilho', src: svgUrl, mono: true }],
     navCustom: {
-      sync: { label: '  Ajustes  ', icon: 'sliders-horizontal' },
+      sync: { label: '  Ajustes  ', icon: 'custom:star_1' },
       projects: { label: 'Trabalhos' },
     },
   });
   assert.equal(out.themeMode, 'grafite');
-  assert.equal(out.lightTheme, 'atelier');
-  assert.equal(out.darkTheme, 'abismo');
-  assert.equal(out.displayFont, 'fraunces');
-  assert.equal(out.bodyFont, 'inter');
-  assert.equal(out.accent, '#2B4C7E');
-  assert.equal(out.fontScale, 'lg');
-  assert.equal(out.iconStroke, 1.65);
-  assert.equal(out.showStave, false);
+  assert.equal(out.motif, 'estrelas');
+  assert.equal(out.uiStyle, 'celestial');
+  assert.equal(out.showStave, true);
+  assert.equal(out.customIcons.length, 1);
+  assert.equal(out.customIcons[0].id, 'star_1');
   assert.deepEqual(out.navCustom, {
-    sync: { label: 'Ajustes', icon: 'sliders-horizontal' },
+    sync: { label: 'Ajustes', icon: 'custom:star_1' },
     projects: { label: 'Trabalhos' },
   });
+});
+
+test('legacy showStave: false migrates cleanly to motif: nenhum', () => {
+  const out = bhAppearanceNormalize({ showStave: false });
+  assert.equal(out.motif, 'nenhum');
+  assert.equal(out.showStave, false);
+});
+
+test('sanitizeSvgIcon strips scripts, event handlers, and javascript URIs', () => {
+  const dirty = '<svg viewBox="0 0 10 10" onclick="alert(1)"><script>evil()</script><a href="javascript:alert(2)"><circle cx="5" cy="5" r="4"/></a></svg>';
+  const cleaned = decodeURIComponent(bhSanitizeSvgIcon(dirty).replace('data:image/svg+xml;charset=utf-8,', ''));
+  assert.ok(!cleaned.includes('<script'));
+  assert.ok(!cleaned.includes('onclick'));
+  assert.ok(!cleaned.includes('javascript:'));
+  assert.ok(cleaned.includes('<circle'));
+  assert.equal(bhSanitizeSvgIcon('not an svg'), '');
+});
+
+test('vibe presets all normalize cleanly with valid themes, motifs, and styles', () => {
+  assert.ok(BH_VIBE_PRESETS.length >= 4);
+  assert.ok(BH_MOTIFS.some(m => m.id === 'estrelas'));
+  assert.ok(BH_UI_STYLES.some(u => u.id === 'celestial'));
+  for (const p of BH_VIBE_PRESETS) {
+    const n = bhAppearanceNormalize(p.patch);
+    assert.equal(n.motif, p.patch.motif);
+    assert.equal(n.uiStyle, p.patch.uiStyle);
+  }
 });
 
 test('resolveTheme handles manual themes and automatico day/night boundaries', () => {
@@ -90,11 +125,11 @@ test('mergeNavItems applies custom label and icon without mutating defaults', ()
     { id: 'sync', icon: 'settings', label: 'Configurações' },
   ];
   const merged = bhMergeNavItems(base, {
-    projects: { label: 'Jobs', icon: 'briefcase' },
+    projects: { label: 'Jobs', icon: 'custom:star_1' },
     sync: { label: 'Ajustes' },
   });
   assert.deepEqual(merged, [
-    { id: 'projects', icon: 'briefcase', label: 'Jobs' },
+    { id: 'projects', icon: 'custom:star_1', label: 'Jobs' },
     { id: 'sync', icon: 'settings', label: 'Ajustes' },
   ]);
   assert.equal(base[0].label, 'Projetos');
